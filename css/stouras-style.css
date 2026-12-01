@@ -96,3 +96,8 @@ thesis:before {
 	content: "[Th" counter(thesisCounter)"] "; /* Display it in form word '[thesisCounter] ' */ 
 }
 
+
+/* Align wrapped lines throughout the academic site. */
+.home-section, .home-section p, .home-section li, .home-section .pub-list-item {
+  text-align: justify;
+}
