@@ -117,10 +117,25 @@
         #teaching-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; cursor: pointer; }
         #teaching-panel > summary::-webkit-details-marker { display: none; }
         .teaching-modules { padding-left: 1.4rem; margin-bottom: 1.25rem; } .teaching-modules li + li { margin-top: .55rem; } #teaching-panel > summary { border-top: 1px solid #cbd6df; padding-top: .55rem; }
-        #teaching-panel > summary span { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #cbd6df; border-radius: 50%; color: #174b70; }
-        #teaching-panel > summary span::before { content: "+"; }
-        #teaching-panel[open] > summary span::before { content: "−"; }
-        #teaching-panel > summary:hover span { background: #edf3f7; }
+        #teaching-panel > summary span {
+          position: relative; flex: none; box-sizing: border-box;
+          width: 36px; height: 36px; border-radius: 50%;
+          color: #174b70; background: #edf3f7; border: 1px solid #acbfce;
+        }
+        #teaching-panel > summary span::before,
+        #teaching-panel > summary span::after {
+          content: ""; position: absolute; top: 50%; left: 50%;
+          transform: translate(-50%, -50%); background: currentColor; border-radius: 1px;
+        }
+        #teaching-panel > summary span::before { width: 12px; height: 2px; }
+        #teaching-panel > summary span::after { width: 2px; height: 12px; }
+        #teaching-panel[open] > summary span::after { display: none; }
+        #teaching-panel > summary:hover span,
+        #teaching-panel > summary:focus-visible span { background: #174b70; color: white; border-color: #174b70; }
+        @media (forced-colors: active) {
+          #teaching-panel > summary span::before,
+          #teaching-panel > summary span::after { forced-color-adjust: none; background: ButtonText; }
+        }
         #teaching-panel > summary:focus-visible { outline: 2px solid #176a9b; outline-offset: 4px; }
         #teaching-panel[open] > summary { margin-bottom: 1rem; }
       </style>
