@@ -97,7 +97,7 @@ thesis:before {
 }
 
 
-/* Align wrapped lines throughout the academic site. */
-.home-section, .home-section p, .home-section li, .home-section .pub-list-item {
+/* Align wrapped lines in News items. */
+#news li {
   text-align: justify;
 }
