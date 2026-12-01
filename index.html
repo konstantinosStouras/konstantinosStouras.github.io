@@ -116,7 +116,7 @@
         .badge-group details > ul { padding: .5rem 1rem 0 2.25rem; list-style: disc; }
         #teaching-panel > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 48px; cursor: pointer; }
         #teaching-panel > summary::-webkit-details-marker { display: none; }
-        #teaching-panel > summary h1 { margin: 0; }
+        .teaching-modules { padding-left: 1.4rem; margin-bottom: 1.25rem; } .teaching-modules li + li { margin-top: .55rem; } #teaching-panel > summary { border-top: 1px solid #cbd6df; padding-top: .55rem; }
         #teaching-panel > summary span { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid #cbd6df; border-radius: 50%; color: #174b70; }
         #teaching-panel > summary span::before { content: "+"; }
         #teaching-panel[open] > summary span::before { content: "−"; }
@@ -562,16 +562,12 @@ publisher={{ACM}}
       <!-- Teaching -->
       <section id="teaching" class="home-section">
          <div class="container">
-            <details id="teaching-panel">
-               <summary class="section-heading"><h1>Teaching</h1><span aria-hidden="true"></span></summary>
-               <div class="row">
-                 <div class="col-xs-12 col-md-8 col-md-offset-4">
-                  <p>I have been teaching a number of modules on a diverse set of topics including Project Management, Operations and Supply Chain Management, Business Analytics, Platform Strategy, and Business Model Transformation. Here is a recent list of modules taught:
+            <div class="row">
+               <div class="col-xs-12 col-md-4 section-heading"><h1>Teaching</h1></div>
+               <div class="col-xs-12 col-md-8">
+<p>I have been teaching a number of modules on a diverse set of topics including Project Management, Operations and Supply Chain Management, Business Analytics, Platform Strategy, and Business Model Transformation. Here is a recent list of modules taught:
                   </p>
-                  <div class="row">
-                     <uL>
-                        <div class="pub-list-item" style="margin-bottom: 1rem" itemscope itemtype="http://schema.org/CreativeWork">
-                           <li>
+                  <ul class="teaching-modules"><li>
                               <a href="https://hub.ucd.ie/usis/!W_HU_MENU.P_PUBLISH?p_tag=MODULE&MODULE=BMGT41040" itemprop="name" target="_blank" rel="noreferrer noopener">BMGT41040: Operations, Innovation and Management</a><br>
                               &nbsp; Full-time MBA, Core Module
                            </li>
@@ -588,8 +584,9 @@ publisher={{ACM}}
                               &nbsp; Undergraduate, Core Module
                            </li>
                      </ul>
-                     </div>
-                     <p>
+                  <details id="teaching-panel">
+                     <summary><strong>Qualifications and teaching cases</strong><span aria-hidden="true"></span></summary>
+<p>
 I am committed to lifelong learning and continuous professional development, with a focus on advancing my teaching practice and disciplinary expertise. A selected list of recent qualifications and certifications is provided below:
 </p>
 
@@ -736,9 +733,9 @@ I am committed to lifelong learning and continuous professional development, wit
                         </div>
                      </div>
                   </div>
+               </details>
                </div>
             </div>
-            </details>
          </div>
       </section>
 	  
