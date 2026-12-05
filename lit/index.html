@@ -2311,11 +2311,24 @@ function afterSourceArrived(key) {
     afterSourceArrivedNow();
   }, 700);
 }
+var pendingCardRefresh = null;
+function refreshResultsAfterArrival() {
+  clearTimeout(pendingCardRefresh);
+  pendingCardRefresh = null;
+  if (window.LIT_SHARED_VIEW || document.body.classList.contains('lit-lib-mode')) return;
+
+  // Keep the displayed rows and their index-based actions together while a
+  // reader follows a link, edits a list, or reads an expanded paper panel.
+  const list = document.getElementById('papersList');
+  if (list.querySelector('.paper-card :focus, .paper-card .open') ||
+      (matchMedia('(hover: hover)').matches && list.querySelector('.paper-card:hover'))) {
+    pendingCardRefresh = setTimeout(refreshResultsAfterArrival, 400);
+    return;
+  }
+  if (recentMode) renderRecent(); else applyFilters();
+}
 function afterSourceArrivedNow() {
-  // Re-render whatever view is active with the data loaded so far — but never
-  // clobber a read-only shared-list view (?list=…) that a background source
-  // load would otherwise replace with the normal filtered list.
-  if (!window.LIT_SHARED_VIEW) { if (recentMode) renderRecent(); else applyFilters(); }
+  refreshResultsAfterArrival();
   // A loop, not Math.min.apply — engines cap apply() around 65k-124k args and
   // the combined corpus can exceed that.
   var minY = Infinity;
