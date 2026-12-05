@@ -1069,7 +1069,7 @@
      shared with the alerts mailer and emit-db.mjs (see lit/lit-abstract.js). -->
 <script src="lit-abstract.js"></script>
 <script src="lit-filter-url.js?v=3"></script>
-<script src="lit-search-scope.js?v=2"></script>
+<script src="lit-search-scope.js?v=3"></script>
 <script src="lit-search-ui.js?v=2" defer></script>
 <script>
 // ── Data source: static JSON, no Google Sheets ───────────────────────────────
@@ -2483,6 +2483,7 @@ function neededNativeKeys() {
 // Kick off every download the current view needs (natives + FT50 extras).
 function ensureScopeSources() {
   var nativeKeys = neededNativeKeys(), extraKeys = neededExtraKeys();
+  if (litPrepareTitleScan(nativeKeys, extraKeys)) return;
   litCancelUnusedPaperLoads(new Set(nativeKeys.concat(extraKeys)));
   nativeKeys.forEach(function (k) { loadNativeSource(k, true); });
   extraKeys.forEach(function (k) { loadExtraSource(k, true); });
@@ -2490,6 +2491,7 @@ function ensureScopeSources() {
 
 // How many files (native + extra) the current view is still waiting on.
 function viewPendingCount() {
+  if (litTitleScan) return litTitleScan.pending;
   var n = neededNativeKeys().filter(function(k) {
     return nativeState[k] === 'loading' || nativeState[k] === 'pending';
   }).length;
@@ -3479,6 +3481,7 @@ function applyFilters() {
 
   // If no filters active, show welcome state
   if (sel.jtype.size === 0 && sel.journal.size === 0 && sel.editor.size === 0 && sel.area.size === 0 && sel.se.size === 0 && sel.ae.size === 0 && sel.year.size === 0 && sel.title.size === 0 && sel.author.size === 0 && Object.keys(sel.authorIdentity).length === 0 && sel.affiliation.size === 0 && sel.abstract.size === 0 && !search && !searchAuth && !searchAff && !searchAbs && !preprintOnly && !citedByFilter) {
+    litStopTitleScan();
     document.getElementById('resultsCount').innerHTML = '';
     document.getElementById('papersList').innerHTML = '<div class="empty-state"><h3>Select a filter to get started</h3><p>Pick a journal type (UTD24, FT50, ABS 4/4*, ABS 3) or one or more journals, filter by year, or search by title, author, affiliation, or abstract. Everything is searched when no journal is selected (journal files download on demand — a first all-journal search fetches the full dataset, so give it a moment).</p></div>';
     buildFilterOptions();
@@ -3489,7 +3492,7 @@ function applyFilters() {
   // SQLite DB instead of downloading + filtering JSON. Anything the DB can't
   // fully answer (types, all-journal, MS/ISR/MkSc editor UIs, non-default sort)
   // falls through to the JSON path below unchanged.
-  if (DB_MODE && dbAnswerable()) { applyFiltersDb(); return; }
+  if (DB_MODE && dbAnswerable()) { litStopTitleScan(); applyFiltersDb(); return; }
 
   // Lazy loading: make sure the journal files this view needs (native and
   // FT50-extra) are being fetched; afterSourceArrived() re-runs this function
@@ -3521,6 +3524,7 @@ function applyFilters() {
 // journal-type chips (used by the "Recently added papers" view, which is
 // scoped to the selected journals).
 function resetFilterState(keepJournals) {
+  litStopTitleScan();
   litCancelUrlCitation();
   if (!keepJournals) {
     sel.journal.clear(); document.getElementById('chipsJournal').innerHTML = '';
@@ -4058,6 +4062,7 @@ function renderPage() {
     ? `<strong>${corpus.toLocaleString()}</strong> papers`
     : `<strong>${filtered.length.toLocaleString()}</strong>${pct} of ${corpus.toLocaleString()} papers`;
   if (pending) countHtml += ' · <span style="color:var(--navy)">loading ' + pending + ' journal file' + (pending === 1 ? '' : 's') + '…</span>';
+  if (litTitleScan && litTitleScan.failed) countHtml += ' · Some journal files could not be searched.';
   countEl.innerHTML = countHtml;
 
   const list = document.getElementById('papersList');

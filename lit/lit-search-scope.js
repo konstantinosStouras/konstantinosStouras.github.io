@@ -158,6 +158,7 @@ function litCollectSearch(includeOtherJournals, recentRows) {
   var journals = !journalScope || includeOtherJournals || (drop && drop.classList.contains('open'));
   // Recent rows are a separate, date-windowed dataset, not indexed allPapers.
   var basis = recentRows || (journals ? allPapers : litPapersInScope());
+  if (!recentRows && litTitleScan) basis = basis.concat(litTitleScan.rows);
   var sort = document.getElementById('sortBy').value;
   var ordered = litSearchOrder && litSearchOrder.basis === basis && litSearchOrder.sort === sort;
   var rows = ordered ? litSearchOrder.rows : basis;
@@ -187,6 +188,7 @@ function litCollectSearch(includeOtherJournals, recentRows) {
     if (!(failed & ~8)) countNames(out.ae, p._ae);
     if (!(failed & ~16)) count(out.year, p.Year);
   }
+  if (!recentRows && litTitleScan) out.scope += litTitleScan.discarded;
   return out;
 }
 
@@ -203,3 +205,91 @@ function litRememberSearchOrder(result) {
 
 // The alert mailer uses this same journal-specific editorial rule.
 if (typeof module !== 'undefined' && module.exports) module.exports = { litEditorialApplies: litEditorialApplies };
+// Unscoped title searches scan the archive without populating the journal cache.
+var litTitleScan = null;
+function litStopTitleScan() {
+  if (litTitleScan) litTitleScan.controller.abort();
+  litTitleScan = null;
+}
+
+function litPrepareTitleScan(nativeKeys, extraKeys) {
+  var terms = Array.from(sel.title);
+  var live = document.getElementById('filterSearch').value.trim().toLowerCase();
+  if (live) terms.push(live);
+  if (journalScope || !terms.length || recentMode) {
+    litStopTitleScan();
+    return false;
+  }
+  litCancelUnusedPaperLoads(new Set());
+  var files = [];
+  function add(src, base) {
+    (src.files || [src.file]).forEach(function (file) { files.push(base + file); });
+  }
+  sourcesManifest.forEach(function (src) {
+    if (nativeKeys.includes(src.key) && nativeState[src.key] !== 'done') add(src, DATA_BASE);
+  });
+  extraKeys.forEach(function (key) {
+    if (extraState[key] !== 'done') add(EXTRA_SRC[key], EXTRA_SRC[key].base || FT50_DATA_BASE);
+  });
+  var signature = JSON.stringify([terms, files]);
+  if (litTitleScan && litTitleScan.signature === signature) return true;
+  litStopTitleScan();
+  var scan = litTitleScan = { signature: signature, controller: new AbortController(),
+    rows: [], discarded: 0, pending: files.length, failed: false };
+  var matchers = terms.map(function (term) { return litCompileTerm(term, false); });
+  (async function () {
+    for (var url of files) {
+      var start = scan.rows.length, discarded = scan.discarded;
+      try {
+        var response = await fetch(url, { signal: scan.controller.signal });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        await litReadPaperArray(response, function (paper) {
+          var title = { lower: (paper.Title || '').toLowerCase() };
+          if (!matchers.every(function (match) { return match(title); })) { scan.discarded++; return; }
+          normalizeEditors(paper); computeJkeys(paper); applySubmittedPreprint(paper);
+          scan.rows.push(paper);
+        });
+      } catch (error) {
+        if (scan.controller.signal.aborted) return;
+        scan.rows.length = start;
+        scan.discarded = discarded;
+        scan.failed = true;
+      }
+      if (litTitleScan !== scan) return;
+      scan.pending--;
+      afterSourceArrived();
+      if (litTitleScan !== scan) return;
+    }
+  })();
+  return true;
+}
+
+// The published files are JSON arrays of objects. Split only at an object's
+// closing brace, respecting nested objects, quoted braces and escaped quotes.
+async function litReadPaperArray(response, visit) {
+  var reader = response.body.getReader(), decoder = new TextDecoder();
+  var depth = 0, quoted = false, escaped = false, carry = '', ended = false;
+  try {
+    while (true) {
+      var chunk = await reader.read();
+      var text = decoder.decode(chunk.value, { stream: !chunk.done });
+      var start = depth ? 0 : -1;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (quoted) {
+          if (escaped) escaped = false;
+          else if (c === '\\') escaped = true;
+          else if (c === '"') quoted = false;
+        } else if (c === '"') quoted = true;
+        else if (c === '{') { if (!depth++) start = i; }
+        else if (c === '}' && --depth === 0) {
+          visit(JSON.parse(carry + text.slice(start, i + 1)));
+          carry = ''; start = -1;
+        } else if (!depth && c === ']') ended = true;
+      }
+      if (start >= 0) carry += text.slice(start);
+      if (chunk.done) break;
+    }
+    if (depth || !ended) throw new Error('Incomplete paper array');
+  } finally { reader.releaseLock(); }
+}
