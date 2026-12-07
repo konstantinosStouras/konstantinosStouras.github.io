@@ -534,8 +534,17 @@
   .acct-tag { display: inline-flex; align-items: center; gap: 5px; background: #e8f5ee; color: var(--green); border-radius: 6px; padding: 3px 9px; font-size: 12.5px; font-weight: 500; }
   .acct-tag .x { cursor: pointer; font-weight: 700; opacity: .5; font-size: 14px; line-height: 1; }
   .acct-tag .x:hover { opacity: 1; }
-  .acct-tag-input { border: 1px dashed #c4ccda; border-radius: 6px; padding: 4px 9px; font-size: 12.5px; font-family: inherit; min-width: 120px; }
-  .acct-tag-input:focus { outline: none; border-color: var(--navy); }
+  .acct-taglist { max-width: 38rem; gap: 12px 8px; }
+  .acct-tag-input, .acct-list-search {
+    display: block; box-sizing: border-box; width: 100%; max-width: 38rem; min-width: 0;
+    min-height: 44px; padding: 10px 12px; border: 1px solid #aeb9ca; border-radius: 6px;
+    background: white; color: var(--text); font: inherit; font-size: 16px;
+  }
+  .acct-tag-input { flex: 0 0 100%; }
+  .acct-list-search { margin-bottom: 12px; }
+  .acct-tag-input:focus-visible, .acct-list-search:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .acct-suggestions:not(:empty) { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+  .acct-suggestions .acct-mini { min-height: 40px; }
   .acct-listrow { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 5px; cursor: pointer; }
   .acct-listrow input[type=checkbox] { accent-color: var(--navy); width: 15px; height: 15px; cursor: pointer; }
   .acct-newlist { display: flex; gap: 6px; margin-top: 8px; }
@@ -5410,8 +5419,8 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         '<textarea class="acct-note" placeholder="Only you can see this…">' + esc(rec.note || '') + '</textarea></div>' +
       '<div class="acct-panel-row"><label>Tags</label><div class="acct-taglist">' +
         tags.map(tagChip).join('') +
-        '<input class="acct-tag-input" placeholder="add tag + Enter" aria-label="Add private tag" oninput="acctSuggestTags(this)" onkeydown="acctTagKey(event,this)"></div><div class="acct-suggestions"></div></div>' +
-      '<div class="acct-panel-row"><label>Lists</label><input type="search" placeholder="Find a list…" aria-label="Find a list" oninput="acctFindLists(this)">' + listsHTML +
+        '<input class="acct-tag-input" placeholder="Find or add a tag…" aria-label="Add private tag" oninput="acctSuggestTags(this)" onkeydown="acctTagKey(event,this)"></div><div class="acct-suggestions"></div></div>' +
+      '<div class="acct-panel-row"><label>Lists</label><input type="search" class="acct-list-search" placeholder="Find a list…" aria-label="Find a list" oninput="acctFindLists(this)">' + listsHTML +
         '<div class="acct-newlist"><input placeholder="New list name…" onkeydown="if(event.key===\'Enter\'){acctNewListInline(this);event.preventDefault();}">' +
         '<button class="acct-mini" onclick="acctNewListInline(this.previousElementSibling)">Create</button></div></div>' +
       '<div class="acct-save-row"><button class="acct-save-btn" onclick="acctSavePanel(this)">Save</button>' +
