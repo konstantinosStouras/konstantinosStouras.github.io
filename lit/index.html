@@ -5431,15 +5431,15 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       : '<div class="acct-nolists" style="font-size:12.5px;color:var(--text-muted)">No lists yet. Create one below.</div>';
     return '' +
       '<div class="acct-panel-row"><label>Private note</label>' +
-        '<textarea class="acct-note" placeholder="Only you can see this…">' + esc(rec.note || '') + '</textarea></div>' +
+        '<textarea class="acct-note" oninput="acctScheduleNote(this)" onblur="acctFlushNote(this)" placeholder="Only you can see this…">' + esc(rec.note || '') + '</textarea></div>' +
       '<div class="acct-panel-row"><label>Tags</label><div class="acct-taglist">' +
         tags.map(tagChip).join('') +
-        '<input class="acct-tag-input" placeholder="Find or add a tag…" aria-label="Add private tag" oninput="acctSuggestTags(this)" onkeydown="acctTagKey(event,this)"></div><div class="acct-suggestions"></div></div>' +
+        '<input class="acct-tag-input" placeholder="Find or add a tag…" aria-label="Add private tag" oninput="acctSuggestTags(this)" onkeydown="acctTagKey(event,this)" onblur="if (!event.relatedTarget?.closest(' + "'.acct-suggestions'" + ')) acctCommitTag(this)"></div><div class="acct-suggestions"></div></div>' +
       '<div class="acct-panel-row"><label>Lists</label><input type="search" class="acct-list-search" placeholder="Find a list…" aria-label="Find a list" oninput="acctFindLists(this)">' + listsHTML +
         '<div class="acct-newlist"><input placeholder="New list name…" onkeydown="if(event.key===\'Enter\'){acctNewListInline(this);event.preventDefault();}">' +
         '<button class="acct-mini" onclick="acctNewListInline(this.previousElementSibling)">Create</button></div></div>' +
-      '<div class="acct-save-row"><button class="acct-save-btn" onclick="acctSavePanel(this)">Save</button>' +
-        '<span class="acct-save-status"></span>' +
+      '<div class="acct-save-row">' +
+        '<span class="acct-save-status" role="status"></span>' +
         '<span class="acct-link" style="margin-left:auto" onclick="acctRemovePaper(this)">Remove from library</span></div>';
   }
   window.acctUpdateListCount = function (box) {
@@ -5503,21 +5503,28 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       seen.add(key);
       var button = document.createElement('button');
       button.type = 'button'; button.className = 'acct-mini'; button.textContent = tag;
+      button.onmousedown = e => e.preventDefault();
       button.onclick = () => { input.value = tag; acctTagKey({key:'Enter', preventDefault(){}}, input); input.focus(); };
       box.append(button);
     });
   };
   window.acctTagKey = function (e, inp) {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault();
+    acctCommitTag(inp);
+  };
+  window.acctCommitTag = function (inp) {
     var wrap = inp.parentNode;
     var v = cleanName(inp.value); if (!v) return;
     v = uniqueTags().find(t => nameKey(t) === nameKey(v)) || v;
     var dup = Array.prototype.some.call(wrap.querySelectorAll('.acct-tag'), function (c) { return nameKey(c.dataset.tag) === nameKey(v); });
     if (!dup) { var tmp = document.createElement('div'); tmp.innerHTML = tagChip(v); wrap.insertBefore(tmp.firstChild, inp); }
     inp.value = ''; acctSuggestTags(inp);
+    if (!dup) savePaperEdit(inp.closest('.paper-acct-panel'), paper => ({tags: (paper.tags || []).filter(t => nameKey(t) !== nameKey(v)).concat(v)}));
   };
-  window.acctRemoveTag = function (x) { var c = x.closest('.acct-tag'); c.parentNode.removeChild(c); };
+  window.acctRemoveTag = function (x) { var c = x.closest('.acct-tag'), panel = c.closest('.paper-acct-panel'), key = nameKey(c.dataset.tag);
+    c.remove();
+    savePaperEdit(panel, paper => ({tags: (paper.tags || []).filter(t => nameKey(t) !== key)})); };
 
   window.acctNewListInline = function (inp) {
     var name = inp.value.trim(); if (!name) return; inp.value = '';
@@ -5553,37 +5560,51 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     });
   }
 
-  window.acctSavePanel = function (btn) {
-    var panel = btn.closest('.paper-acct-panel'), id = panel.dataset.pk;
-    // Commit a tag typed into the box but not yet added with Enter, so it isn't silently dropped on Save.
-    var tagInput = panel.querySelector('.acct-tag-input');
-    if (tagInput && tagInput.value.trim()) acctTagKey({ key: 'Enter', preventDefault: function () {} }, tagInput);
+  const paperEditWrites = new Map();
+  function savePaperEdit(panel, edit) {
+    var id = panel.dataset.pk, ref = papersCol().doc(id);
     var status = panel.querySelector('.acct-save-status');
-    status.style.color = 'var(--text-muted)'; status.textContent = 'Saving…';
-    // Commit a list name typed into the box but not yet created with Enter/Create, then include its id.
-    var listInput = panel.querySelector('.acct-newlist input');
-    var pendingList = listInput && listInput.value.trim();
-    var ready = pendingList ? acctNewListInline(listInput) : listInput.pendingCreation;
-    Promise.resolve(ready).then(function () {
-      var note = panel.querySelector('.acct-note').value;
-      var tags = Array.prototype.map.call(panel.querySelectorAll('.acct-tag'), function (c) { return c.dataset.tag; });
-      var ref = papersCol().doc(id);
-      return db.runTransaction(async tx => {
-        var snap = await tx.get(ref), paper = snap.exists ? snap.data() : {};
-        var changes = { note: note, tags: tags, updatedAt: serverTime() };
-        if (isSaved(Object.assign({}, paper, changes))) {
-          tx.set(ref, snap.exists ? changes : mergeMeta(id, changes), { merge: true });
-        } else if (snap.exists) { tx.delete(ref); }
-      });
-    }).then(function () {
-      status.style.color = 'var(--green)'; status.textContent = 'Saved ✓';
-      setTimeout(function () { status.textContent = ''; }, 2200);
-    }).catch(function (e) { status.style.color = 'var(--red)'; status.textContent = friendly(e); });
+    status.textContent = 'Saving…'; status.style.color = 'var(--text-muted)';
+    var previous = paperEditWrites.get(ref.path) || Promise.resolve();
+    var write = previous.then(() => db.runTransaction(async tx => {
+      var snap = await tx.get(ref), paper = snap.exists ? snap.data() : {};
+      var changes = edit(paper);
+      changes.updatedAt = serverTime();
+      if (isSaved(Object.assign({}, paper, changes))) {
+        tx.set(ref, snap.exists ? changes : mergeMeta(id, changes), {merge: true});
+      } else if (snap.exists) { tx.delete(ref); }
+    })).then(() => {
+      if (paperEditWrites.get(ref.path) === write) {
+        status.textContent = 'Saved ✓'; status.style.color = 'var(--green)';
+      }
+    }).catch(error => {
+      status.textContent = friendly(error); status.style.color = 'var(--red)';
+      var retry = document.createElement('button');
+      retry.className = 'acct-mini'; retry.textContent = 'Retry';
+      retry.onclick = () => savePaperEdit(panel, edit);
+      status.append(' ', retry);
+    }).finally(() => {
+      if (paperEditWrites.get(ref.path) === write) paperEditWrites.delete(ref.path);
+    });
+    paperEditWrites.set(ref.path, write);
+  }
+  window.acctScheduleNote = function (input) {
+    clearTimeout(input.noteTimer);
+    input.noteTimer = setTimeout(() => acctFlushNote(input), 500);
+  };
+  window.acctFlushNote = function (input) {
+    if (!input.noteTimer) return;
+    clearTimeout(input.noteTimer); input.noteTimer = null;
+    var note = input.value;
+    savePaperEdit(input.closest('.paper-acct-panel'), () => ({note}));
   };
 
   window.acctRemovePaper = function (link) {
     var panel = link.closest('.paper-acct-panel'), id = panel.dataset.pk;
-    papersCol().doc(id).delete();
+    var input = panel.querySelector('.acct-note');
+    clearTimeout(input.noteTimer); input.noteTimer = null;
+    var ref = papersCol().doc(id);
+    (paperEditWrites.get(ref.path) || Promise.resolve()).then(() => ref.delete());
     panel.classList.remove('open');
     var card = panel.closest('.paper-card'); var tog = card && card.querySelector('.paper-acct-toggle');
     if (tog) tog.innerHTML = '▸ Notes, tags &amp; lists';
@@ -6200,8 +6221,17 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       list.innerHTML = '<div class="empty-state"><h3>Nothing here yet</h3><p>Star papers from the list to save them, then add notes, tags and lists. Your library is private to you.</p></div>';
       return;
     }
+    var openPanels = new Map(Array.from(list.querySelectorAll('.paper-acct-panel.open'), panel => [panel.dataset.pk, panel]));
+    var active = document.activeElement;
     list.innerHTML = papers.map(function (p, idx) { return paperCardHTML(p, idx, false); }).join('');
     acctDecorate();
+    list.querySelectorAll('.paper-acct-toggle').forEach(toggle => {
+      var panel = openPanels.get(toggle.dataset.pk);
+      if (!panel) return;
+      toggle.closest('.paper-card').appendChild(panel);
+      toggle.textContent = '▾ Hide notes, tags & lists';
+      if (panel.contains(active)) active.focus({preventScroll: true});
+    });
   }
   function listName(lid) { return (state.lists[lid] && state.lists[lid].name) || 'list'; }
 
