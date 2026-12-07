@@ -157,8 +157,9 @@ function litCollectSearch(includeOtherJournals, recentRows) {
   var drop = document.querySelector('#csJournal .custom-select-dropdown');
   var journals = !journalScope || includeOtherJournals || (drop && drop.classList.contains('open'));
   // Recent rows are a separate, date-windowed dataset, not indexed allPapers.
-  var basis = recentRows || (journals ? allPapers : litPapersInScope());
-  if (!recentRows && litTitleScan) basis = basis.concat(litTitleScan.rows);
+  var scan = !recentRows && litTitleScan;
+  var basis = scan ? scan.parts.flatMap(part => part.rows) :
+    recentRows || (journals ? allPapers : litPapersInScope());
   var sort = document.getElementById('sortBy').value;
   var ordered = litSearchOrder && litSearchOrder.basis === basis && litSearchOrder.sort === sort;
   var rows = ordered ? litSearchOrder.rows : basis;
@@ -169,7 +170,7 @@ function litCollectSearch(includeOtherJournals, recentRows) {
   function count(counts, value) { if (value) counts[value] = (counts[value] || 0) + 1; }
   function countNames(counts, values) { (values || []).forEach(function (v) { count(counts, v); }); }
   for (var i = 0; i < rows.length; i++) {
-    var p = rows[i], inScope = (!recentRows && !journals) || matchesJournal(p);
+    var p = rows[i], inScope = (!scan && !recentRows && !journals) || matchesJournal(p);
     if (inScope) out.scope++;
     var failed = 0;
     if (sel.editor.size && litEditorialApplies(p, 'editor', journalScope) && !(p._editors || []).some(function (v) { return sel.editor.has(v); })) failed |= 1;
@@ -188,7 +189,13 @@ function litCollectSearch(includeOtherJournals, recentRows) {
     if (!(failed & ~8)) countNames(out.ae, p._ae);
     if (!(failed & ~16)) count(out.year, p.Year);
   }
-  if (!recentRows && litTitleScan) out.scope += litTitleScan.discarded;
+  if (scan) {
+    for (var part of scan.parts) {
+      for (var [group, count] of part.discarded) {
+        if (!journalScope || group.split('|').some(key => journalScope.has(key))) out.scope += count;
+      }
+    }
+  }
   return out;
 }
 
@@ -216,7 +223,7 @@ function litPrepareTitleScan(nativeKeys, extraKeys) {
   var terms = Array.from(sel.title);
   var live = document.getElementById('filterSearch').value.trim().toLowerCase();
   if (live) terms.push(live);
-  if (journalScope || !terms.length || recentMode) {
+  if ((journalScope && !litTitleScan) || !terms.length || recentMode) {
     litStopTitleScan();
     return false;
   }
@@ -231,28 +238,44 @@ function litPrepareTitleScan(nativeKeys, extraKeys) {
   extraKeys.forEach(function (key) {
     if (extraState[key] !== 'done') add(EXTRA_SRC[key], EXTRA_SRC[key].base || FT50_DATA_BASE);
   });
-  var signature = JSON.stringify([terms, files]);
-  if (litTitleScan && litTitleScan.signature === signature) return true;
+  var previous = litTitleScan;
+  var reuse = previous && previous.terms.every(term => terms.includes(term));
+  var signature = JSON.stringify(files);
+  if (reuse && previous.signature === signature && previous.loadedRef === allPapers) return true;
   litStopTitleScan();
-  var scan = litTitleScan = { signature: signature, controller: new AbortController(),
-    rows: [], discarded: 0, pending: files.length, failed: false };
-  var matchers = terms.map(function (term) { return litCompileTerm(term, false); });
+  var anchor = reuse ? previous.terms : terms;
+  var matchers = anchor.map(term => litCompileTerm(term, false));
+  function emptyPart() { return { rows: [], discarded: new Map() }; }
+  function collect(part, paper, loaded) {
+    var title = { lower: (paper.Title || '').toLowerCase() };
+    if (matchers.every(match => match(title))) {
+      if (!loaded) { normalizeEditors(paper); computeJkeys(paper); applySubmittedPreprint(paper); }
+      part.rows.push(paper);
+    } else {
+      if (!loaded && paper.JKey === 'pnas') computeJkeys(paper);
+      var group = paper._jkeys ? paper._jkeys.join('|') : paper.JKey || '';
+      part.discarded.set(group, (part.discarded.get(group) || 0) + 1);
+    }
+  }
+  var cached = reuse ? previous.cached : new Map();
+  var loaded = reuse && previous.loadedRef === allPapers ? previous.loaded : emptyPart();
+  if (!reuse || loaded !== previous.loaded) allPapers.forEach(p => collect(loaded, p, true));
+  var missing = files.filter(url => !cached.has(url));
+  var scan = litTitleScan = { signature, terms: anchor, controller: new AbortController(),
+    cached, loaded, loadedRef: allPapers, parts: [loaded].concat(files.filter(url => cached.has(url)).map(url => cached.get(url))),
+    pending: missing.length, failed: false };
   (async function () {
-    for (var url of files) {
-      var start = scan.rows.length, discarded = scan.discarded;
+    for (var url of missing) {
       try {
         var response = await fetch(url, { signal: scan.controller.signal });
         if (!response.ok) throw new Error('HTTP ' + response.status);
-        await litReadPaperArray(response, function (paper) {
-          var title = { lower: (paper.Title || '').toLowerCase() };
-          if (!matchers.every(function (match) { return match(title); })) { scan.discarded++; return; }
-          normalizeEditors(paper); computeJkeys(paper); applySubmittedPreprint(paper);
-          scan.rows.push(paper);
-        });
+        var part = emptyPart();
+        await litReadPaperArray(response, paper => collect(part, paper, false));
+        if (litTitleScan !== scan) return;
+        cached.set(url, part);
+        scan.parts.push(part);
       } catch (error) {
         if (scan.controller.signal.aborted) return;
-        scan.rows.length = start;
-        scan.discarded = discarded;
         scan.failed = true;
       }
       if (litTitleScan !== scan) return;

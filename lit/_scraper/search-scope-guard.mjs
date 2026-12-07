@@ -11,6 +11,7 @@ try {
   const page = await context.newPage();
   const errors = [], requests = [];
   const hits = {};
+  let titleFixture = false;
   page.on('pageerror', e => errors.push(e.message));
   const row = (key, year = '2026') => ({ JKey: key, DOI: '10.1000/' + key,
     Title: key + ' paper', Authors: 'Konstantinos Stouras', Year: year,
@@ -33,7 +34,9 @@ try {
       requests.push(path); hits[path] = (hits[path] || 0) + 1;
       if (hits[path] === 1 && /papers-(opre|ejor|pnas)/.test(path)) await new Promise(r => setTimeout(r, 800));
       const key = path.match(/papers-([a-z]+)/)[1];
-      body = JSON.stringify([row(key, path.endsWith('-2.json') ? '2025' : '2026')]);
+      const papers = [row(key, path.endsWith('-2.json') ? '2025' : '2026')];
+      if (titleFixture) papers.push({...row(key), Title: 'Other work', DOI: '10.1000/miss-' + key});
+      body = JSON.stringify(papers);
     }
     try { await route.fulfill({status: 200, body, contentType: type}); } catch { /* canceled request */ }
   });
@@ -96,6 +99,24 @@ try {
   assert.ok(requests.filter(p => p.endsWith('papers-opre.json')).length >= 2);
   assert.equal(await page.evaluate(() => allPapers.filter(p => p.JKey === 'ejor').length), 2);
   console.log('PASS unused native/extra downloads cancel, retry, and load all chunk parts');
+
+  // A completed title scan keeps off-screen matches and exact scope totals.
+  titleFixture = true;
+  await page.goto('https://lit.test/lit/?title=%22paper%22');
+  await page.waitForFunction(() => litTitleScan && !litTitleScan.pending && filtered.length === 6);
+  const completedRequests = requests.length;
+  const transitions = await page.evaluate(() => {
+    const snapshot = () => [filtered.length, scopeCount];
+    const states = [snapshot()];
+    sel.jtype.add('utd24'); applyFilters(); states.push(snapshot());
+    sel.year.add('1900'); applyFilters(); states.push(snapshot());
+    sel.year.clear(); applyFilters(); states.push(snapshot());
+    sel.jtype.clear(); applyFilters(); states.push(snapshot());
+    return states;
+  });
+  assert.deepEqual(transitions, [[6,12],[3,6],[0,6],[3,6],[6,12]]);
+  assert.equal(requests.length, completedRequests);
+  console.log('PASS title results narrow, reach zero and widen without fetching paper files');
 
   // A preference picker's explicit background load is kept outside search scope.
   await page.goto('https://lit.test/lit/?journal=ms&author=stouras');
