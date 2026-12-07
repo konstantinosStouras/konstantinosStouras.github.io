@@ -596,6 +596,19 @@
   .library-search:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(125,29,63,.1); }
   .library-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin: 14px 0 7px; }
   .library-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  #libMergeTools:not(:empty) { display: grid; gap: 16px; margin-top: 20px; }
+  #libMergeTools details { min-width: 0; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  #libMergeTools summary { padding: 14px 0; cursor: pointer; font-weight: 600; color: var(--navy); }
+  .merge-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+  .merge-choices .lib-chip { min-height: 44px; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
+  .merge-choices input { margin: 0; accent-color: var(--navy); }
+  .merge-choices label:has(:checked) { background: var(--navy-light); border-color: var(--navy); color: var(--navy); }
+  .merge-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px 0 18px; border-top: 1px solid var(--border); }
+  .merge-actions label { display: grid; gap: 6px; flex: 1 1 15rem; min-width: 0; max-width: 30rem; font-size: 13px; font-weight: 600; }
+  .merge-actions input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid #aeb9ca; border-radius: 6px; font: inherit; font-size: 16px; font-weight: 400; }
+  .merge-actions button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--navy); color: white; font: inherit; font-weight: 600; cursor: pointer; }
+  .merge-actions button:disabled { background: #e7e5e6; color: #625e61; cursor: default; }
+  @media (max-width: 480px) { .merge-actions label { flex-basis: 100%; } }
   .lib-chip { border: 1.5px solid var(--border); background: #fff; border-radius: 100px; padding: 5px 13px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all .12s; display: inline-flex; align-items: center; gap: 7px; }
   .lib-chip:hover { border-color: var(--navy); color: var(--navy); }
   .lib-chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
@@ -5984,7 +5997,9 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       if (options.length < 2) continue;
       const details = document.createElement('details'), summary = document.createElement('summary');
       summary.textContent = 'Merge private ' + kind;
-      details.append(summary);
+      const choices = document.createElement('div'), actions = document.createElement('div');
+      choices.className = 'merge-choices'; actions.className = 'merge-actions';
+      details.append(summary, choices, actions);
       const selected = new Set(), submit = document.createElement('button'), title = document.createElement('input');
       title.placeholder = 'Merged ' + (lists ? 'list' : 'tag') + ' name';
       title.setAttribute('aria-label',title.placeholder);
@@ -5994,7 +6009,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         const label = document.createElement('label'), box = document.createElement('input');
         label.className = 'lib-chip'; box.type = 'checkbox';
         box.onchange = () => { if (box.checked) selected.add(id); else selected.delete(id); refresh(); };
-        label.append(box, lists ? listName(id) : id); details.append(label);
+        label.append(box, lists ? listName(id) : id); choices.append(label);
       }
       title.oninput = refresh;
       submit.onclick = async () => {
@@ -6025,7 +6040,12 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
           acctSetLibFilter(lists ? 'list' : 'tag', target);
         } catch (error) { alert('Merge failed. ' + error.message); refresh(); }
       };
-      details.append(document.createElement('br'), title, submit); root.append(details);
+      const nameLabel = document.createElement('label');
+      nameLabel.textContent = title.placeholder;
+      title.removeAttribute('placeholder');
+      nameLabel.append(title);
+      actions.append(nameLabel, submit);
+      root.append(details);
     }
   }
   function renderLibraryBar() {

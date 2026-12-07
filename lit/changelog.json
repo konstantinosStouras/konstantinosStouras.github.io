@@ -3,6 +3,13 @@
   "version": 1,
   "updates": [
     {
+      "id": "private-library-search-and-merge",
+      "date": "2026-12-07",
+      "title": "Find and merge private tags and lists",
+      "summary": "Type part of a tag or list name on a paper to find and reuse it. Lists with the most papers appear first, and existing names are recognised even when spacing or capitalisation differs. In My Library, select two or more private tags or lists and give the merged collection a name. Papers in more than one selection appear once.",
+      "url": "https://www.stouras.com/lit/#lit-library"
+    },
+    {
       "id": "compact-search-refinement",
       "date": "2026-10-09",
       "title": "More room for papers, with Refine search",
