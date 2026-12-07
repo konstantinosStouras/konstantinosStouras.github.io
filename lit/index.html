@@ -5418,7 +5418,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         '<span class="acct-save-status"></span>' +
         '<span class="acct-link" style="margin-left:auto" onclick="acctRemovePaper(this)">Remove from library</span></div>';
   }
-  function tagChip(t) { return '<span class="acct-tag" data-tag="' + escAttr(t) + '">' + esc(t) + '<span class="x" onclick="acctRemoveTag(this)">×</span></span>'; }
+  function tagChip(t) { return '<span class="acct-tag" data-tag="' + esc(t).replace(/"/g, '&quot;') + '">' + esc(t) + '<span class="x" onclick="acctRemoveTag(this)">×</span></span>'; }
 
   function cleanName(value) { return value.normalize('NFKC').trim().replace(/\s+/g, ' '); }
   function nameKey(value) { return cleanName(value).toLowerCase(); }
@@ -5464,7 +5464,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
 
   window.acctNewListInline = function (inp) {
     var name = inp.value.trim(); if (!name) return; inp.value = '';
-    createList(name).then(function (lid) {
+    var pending = (inp.pendingCreation || Promise.resolve()).then(() => createList(name)).then(function (lid) {
       var row = inp.closest('.acct-panel-row');
       var existing = Array.from(row.querySelectorAll('[data-lid]')).find(box => box.dataset.lid === lid);
       if (existing) { existing.checked = true; return; }
@@ -5472,7 +5472,11 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       var label = document.createElement('label'); label.className = 'acct-listrow';
       label.innerHTML = '<input type="checkbox" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
       row.insertBefore(label, row.querySelector('.acct-newlist'));
-    }).catch(error => { inp.value = name; alert(friendly(error)); });
+    });
+    inp.pendingCreation = pending;
+    pending.catch(error => { if (!inp.value) inp.value = name; alert(friendly(error)); })
+      .finally(() => { if (inp.pendingCreation === pending) inp.pendingCreation = null; });
+    return pending;
   };
   async function createList(name) {
     name = cleanName(name);
@@ -5501,14 +5505,12 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     // Commit a list name typed into the box but not yet created with Enter/Create, then include its id.
     var listInput = panel.querySelector('.acct-newlist input');
     var pendingList = listInput && listInput.value.trim();
-    var ready = pendingList
-      ? createList(pendingList).then(function (lid) { listInput.value = ''; return [lid]; })
-      : Promise.resolve([]);
-    ready.then(function (extraLists) {
+    var ready = pendingList ? acctNewListInline(listInput) : listInput.pendingCreation;
+    Promise.resolve(ready).then(function () {
       var note = panel.querySelector('.acct-note').value;
       var tags = Array.prototype.map.call(panel.querySelectorAll('.acct-tag'), function (c) { return c.dataset.tag; });
       var lists = Array.prototype.filter.call(panel.querySelectorAll('input[type=checkbox][data-lid]'), function (c) { return c.checked; })
-        .map(function (c) { return c.dataset.lid; }).concat(extraLists);
+        .map(function (c) { return c.dataset.lid; });
       var rec = state.papers[id];
       var data = mergeMeta(id, { note: note, tags: tags, lists: Array.from(new Set(lists)), starred: rec ? !!rec.starred : false, updatedAt: serverTime() });
       // Keep the papers doc in lock-step with isSaved(): if nothing is saved (not
