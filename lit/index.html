@@ -1729,6 +1729,7 @@ function registerExtraSources(rows, base) {
   // If the user set a scope before this manifest arrived, re-run the active
   // view so the newly registered journals start downloading. Mirror every
   // broad trigger of neededExtraKeys() — including the pre-print toggle.
+  if (window.LIT_SHARED_VIEW || document.body.classList.contains('lit-lib-mode')) return;
   if (recentMode) renderRecent(); else if (sel.jtype.size || sel.journal.size || broadFilterActive() || preprintOnly || citedByFilter) applyFilters();
 }
 
@@ -1810,7 +1811,7 @@ function overlaySubmittedPreprints() {
     var e = submittedPreprints[submittedDoiKey(p.DOI)];
     if (e && e.u && p.Preprint !== e.u) { p.Preprint = e.u; if (e.s) p.PreprintSrc = e.s; any = true; }
   });
-  if (any) { if (recentMode) renderRecent(); else applyFilters(); }
+  if (any) refreshResultsAfterArrival();
 }
 
 function loadShardManifests() {
@@ -1843,6 +1844,7 @@ async function loadRefsManifest() {
       Object.keys(refsManifest.citedShards || {}).length)) {
     loadRefsCounts();
     if (refsManifest.citedShards) loadCitedCounts();
+    if (window.LIT_SHARED_VIEW || document.body.classList.contains('lit-lib-mode')) return;
     if (recentMode) renderRecent();
     else if (sel.jtype.size || sel.journal.size || broadFilterActive() || preprintOnly) applyFilters();
   }
@@ -5324,8 +5326,8 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
   };
 
   // ── decorate stars after every render of the papers list ────────────────
-  window.acctDecorate = function () {
-    var stars = document.querySelectorAll('.acct-star');
+  window.acctDecorate = function (root) {
+    var stars = (root || document).querySelectorAll('.acct-star');
     for (var i = 0; i < stars.length; i++) {
       var rec = state.papers[stars[i].dataset.pk];
       var on = !!(rec && rec.starred);
@@ -6090,52 +6092,52 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var key = rawKey(synth(record));
     return allPapers.find(function (paper) { return rawKey(paper) === key; });
   }
-  // Older saves predate journalKey. For a DOI outside the citation graph,
-  // use the publisher's journal token to choose a file, then match the full DOI.
-  function libraryDoiStem(doi) {
-    var slash = doi.indexOf('/');
-    if (slash < 0) return '';
-    var suffix = doi.slice(slash + 1);
-    var paren = suffix.indexOf('(');
-    var stem = paren >= 0 ? suffix.slice(0, paren + 1).replace(/^s/, '')
-      : suffix.replace(/[0-9].*$/, '').replace(/[.-]+$/, '');
-    // Numeric journal identifiers also occur in SAGE and Elsevier DOIs.
-    if (stem.length < 3) stem = (suffix.match(/^s?d{8}/) || [''])[0];
-    return stem ? doi.slice(0, slash + 1) + stem : '';
-  }
-  var libraryStemKeys = null;
-  function libraryJournalHint(doi, index) {
-    var stem = libraryDoiStem(doi);
-    if (!stem) return '';
-    if (!libraryStemKeys) {
-      libraryStemKeys = new Map();
-      Object.keys(index).forEach(function (indexedDoi) {
-        var prefix = libraryDoiStem(indexedDoi);
-        var key = index[indexedDoi][1];
-        if (!prefix || !key) return;
-        if (!libraryStemKeys.has(prefix)) libraryStemKeys.set(prefix, key);
-        else if (libraryStemKeys.get(prefix) !== key) libraryStemKeys.set(prefix, '');
+  var libraryBuckets = new Map();
+  async function savedJournalKey(record) {
+    if (record.journalKey) return record.journalKey;
+    var key = rawKey(synth(record));
+    var hash = 0;
+    for (var i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+    var bucket = hash & 255;
+    if (!libraryBuckets.has(bucket)) {
+      var pending = fetch('/lit-data-refs/library-index/' + bucket + '.json').then(function (response) {
+        if (!response.ok) throw new Error('Journal lookup HTTP ' + response.status);
+        return response.json();
+      }).catch(function (error) {
+        libraryBuckets.delete(bucket);
+        throw error;
       });
+      libraryBuckets.set(bucket, pending);
     }
-    return libraryStemKeys.get(stem) || '';
+    return (await libraryBuckets.get(bucket))[key];
   }
-  async function loadLibraryPapers(records, version) {
+
+  async function loadLibraryPapers(records, papers, missing, version) {
     await librarySourcesReady;
+    await refsManifestPromise;
     if (!libraryMode || version !== libraryLookupVersion) return;
-    var index = records.some(function (r) { return !r.journalKey && r.doi; })
-      ? await loadRefsIndex() : {};
-    if (!libraryMode || version !== libraryLookupVersion) return;
-    var keys = new Set();
-    records.forEach(function (r) {
-      var doi = normDoi(r.doi);
-      var entry = index[doi];
-      var key = r.journalKey || (entry && entry[1]) || libraryJournalHint(doi, index);
-      if (key) keys.add(key);
-    });
-    await Promise.all(Array.from(keys, function (key) {
-      return EXTRA_SRC[key] ? loadExtraSource(key, false) : loadNativeSource(key, false);
+    await Promise.all(missing.map(async function (idx) {
+      var key = await savedJournalKey(records[idx]);
+      if (!key || !libraryMode || version !== libraryLookupVersion) return;
+      if (EXTRA_SRC[key]) await loadExtraSource(key, false);
+      else await loadNativeSource(key, false);
+      var paper = savedCatalogPaper(records[idx]);
+      if (!paper) return;
+      function updateCard() {
+        if (!libraryMode || version !== libraryLookupVersion) return;
+        var card = document.getElementById('papersList').children[idx];
+        if (!card) return;
+        if (card.querySelector('.open, :focus')) {
+          setTimeout(updateCard, 400);
+          return;
+        }
+        papers[idx] = paper;
+        var parent = card.parentElement;
+        card.outerHTML = paperCardHTML(paper, idx, false);
+        acctDecorate(parent.children[idx]);
+      }
+      updateCard();
     }));
-    if (libraryMode && version === libraryLookupVersion && records.some(savedCatalogPaper)) renderLibrary();
   }
   function renderLibrary() {
     if (!libraryMode) return;
@@ -6151,14 +6153,14 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     }
     recs.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     var missing = [];
-    var papers = recs.map(function (r) {
+    var papers = recs.map(function (r, idx) {
       var paper = savedCatalogPaper(r);
       if (paper) return paper;
-      missing.push(r);
+      missing.push(idx);
       return synth(r);
     });
     var version = ++libraryLookupVersion;
-    if (missing.length) loadLibraryPapers(missing, version).catch(function (err) {
+    if (missing.length) loadLibraryPapers(recs, papers, missing, version).catch(function (err) {
       console.warn('Saved paper metadata lookup failed', err);
     });
     if (typeof filtered !== 'undefined') filtered = papers;
