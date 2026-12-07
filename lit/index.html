@@ -5424,7 +5424,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var lids = rankedLists();
     var listsHTML = lids.length
       ? lids.map(function (lid) {
-          return '<label class="acct-listrow"><input type="checkbox" data-list-name="' + escAttr(state.lists[lid].name) + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
+          return '<label class="acct-listrow"><input type="checkbox" data-list-name="' + esc(state.lists[lid].name).replace(/"/g, '&quot;') + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
         }).join('')
       : '<div class="acct-nolists" style="font-size:12.5px;color:var(--text-muted)">No lists yet. Create one below.</div>';
     return '' +
@@ -5499,7 +5499,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       if (existing) { existing.checked = true; acctUpdateListCount(existing); return; }
       var ph = row.querySelector('.acct-nolists'); if (ph) ph.parentNode.removeChild(ph);
       var label = document.createElement('label'); label.className = 'acct-listrow';
-      label.innerHTML = '<input type="checkbox" data-list-name="' + escAttr(name) + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
+      label.innerHTML = '<input type="checkbox" data-list-name="' + esc(name).replace(/"/g, '&quot;') + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
       row.insertBefore(label, row.querySelector('.acct-newlist'));
       acctUpdateListCount(label.firstChild);
     });
