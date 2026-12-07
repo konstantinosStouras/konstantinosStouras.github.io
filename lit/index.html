@@ -1814,13 +1814,13 @@ function overlaySubmittedPreprints() {
 }
 
 function loadShardManifests() {
-  SHARDS.forEach(async function(shard) {
+  return Promise.all(SHARDS.map(async function(shard) {
     var rows = await fetchManifest(shard.base + 'sources.json');
     if (!rows || !rows.length) return;
     registerExtraSources(rows, shard.base);
     loadDatasetRecent(shard.base + 'recent.json', shard.base);
     loadRecentCounts(shard.base + RECENT_COUNTS_FILE, shard.base);
-  });
+  }));
 }
 
 // ── Citation graph (lazy, opt-in per card) ──────────────────────────────────
@@ -2374,6 +2374,8 @@ function afterSourceArrivedNow() {
 const nativeState = {};    // key -> 'pending' | 'loading' | 'done' | 'missing'
 const nativePromise = {};  // key -> in-flight fetch promise (idempotence)
 
+var resolveLibrarySources;
+var librarySourcesReady = new Promise(function (resolve) { resolveLibrarySources = resolve; });
 async function loadData() {
   await scholarCitationsReady;
   try {
@@ -2392,9 +2394,7 @@ async function loadData() {
   buildJournalSelect();
   buildJTypeSelect();
   updateHeaderStats();
-  loadFt50Manifest();   // async: registers the FT50-catalog journals as lazy sources
-  loadShardManifests(); // async: registers each satellite shard's journals
-  loadWorkingPapersManifest(); // async: registers the Working Papers archive (opt-in)
+  Promise.all([loadFt50Manifest(), loadShardManifests(), loadWorkingPapersManifest()]).then(resolveLibrarySources);
   // async: enables the two citation-graph card toggles; the promise is kept so
   // the "Citing papers of" resolver (and its deep-link) can await the manifest
   // without ever double-fetching it.
@@ -5279,11 +5279,11 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
   }
   function docIdFor(p) { return 'p_' + encodeURIComponent(rawKey(p)).replace(/%/g, '~'); }
   function registerMeta(p, id) {
-    meta[id] = { doi: p['DOI'] || '', title: p['Title'] || '', authors: p['Authors'] || '', year: p['Year'] || '' };
+    meta[id] = { journalKey: p.JKey || (meta[id] && meta[id].journalKey) || '', doi: p['DOI'] || '', title: p['Title'] || '', authors: p['Authors'] || '', year: p['Year'] || '' };
   }
   function mergeMeta(id, obj) {
     var m = meta[id] || {};
-    if (m.doi !== undefined) { obj.doi = m.doi; obj.title = m.title; obj.authors = m.authors; obj.year = m.year; }
+    if (m.doi !== undefined) { obj.doi = m.doi; obj.title = m.title; obj.authors = m.authors; obj.year = m.year; if (m.journalKey) obj.journalKey = m.journalKey; }
     return obj;
   }
   function papersCol() { return db.collection('users').doc(state.user.uid).collection('papers'); }
@@ -6084,6 +6084,29 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       return '<span class="lib-chip tag' + act + '" onclick="acctSetLibFilter(\'tag\',\'' + escAttr(t) + '\')">🏷 ' + esc(t) + ' <span class="cnt">' + recordsFor('tag', t).length + '</span></span>';
     }).join('');
   }
+  var libraryLookupVersion = 0;
+  function savedCatalogPaper(record) {
+    if (record.doi) return paperByDoi(record.doi);
+    var key = rawKey(synth(record));
+    return allPapers.find(function (paper) { return rawKey(paper) === key; });
+  }
+  async function loadLibraryPapers(records, version) {
+    await librarySourcesReady;
+    if (!libraryMode || version !== libraryLookupVersion) return;
+    var index = records.some(function (r) { return !r.journalKey && r.doi; })
+      ? await loadRefsIndex() : {};
+    if (!libraryMode || version !== libraryLookupVersion) return;
+    var keys = new Set();
+    records.forEach(function (r) {
+      var entry = index[normDoi(r.doi)];
+      var key = r.journalKey || (entry && entry[1]);
+      if (key) keys.add(key);
+    });
+    await Promise.all(Array.from(keys, function (key) {
+      return EXTRA_SRC[key] ? loadExtraSource(key, false) : loadNativeSource(key, false);
+    }));
+    if (libraryMode && version === libraryLookupVersion && records.some(savedCatalogPaper)) renderLibrary();
+  }
   function renderLibrary() {
     if (!libraryMode) return;
     var recs = recordsFor(libFilter.type, libFilter.id);
@@ -6097,7 +6120,17 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       });
     }
     recs.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var papers = recs.map(function (r) { return paperByDoi(r.doi) || synth(r); });
+    var missing = [];
+    var papers = recs.map(function (r) {
+      var paper = savedCatalogPaper(r);
+      if (paper) return paper;
+      missing.push(r);
+      return synth(r);
+    });
+    var version = ++libraryLookupVersion;
+    if (missing.length) loadLibraryPapers(missing, version).catch(function (err) {
+      console.warn('Saved paper metadata lookup failed', err);
+    });
     if (typeof filtered !== 'undefined') filtered = papers;
 
     var countEl = document.getElementById('resultsCount');
