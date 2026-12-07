@@ -1013,6 +1013,7 @@
   <div class="library-chips" id="libListChips"></div>
   <div class="library-section-label" id="libTagsLabel">Tags</div>
   <div class="library-chips" id="libTagChips"></div>
+  <div id="libMergeTools"></div>
 </div>
 
 <!-- Shared public list view: shown when the page is opened with ?list=<shareId>.
@@ -5398,10 +5399,10 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
   function panelHTML(id) {
     var rec = state.papers[id] || {};
     var tags = rec.tags || [], inLists = rec.lists || [];
-    var lids = Object.keys(state.lists);
+    var lids = rankedLists();
     var listsHTML = lids.length
       ? lids.map(function (lid) {
-          return '<label class="acct-listrow"><input type="checkbox" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + '</label>';
+          return '<label class="acct-listrow"><input type="checkbox" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
         }).join('')
       : '<div class="acct-nolists" style="font-size:12.5px;color:var(--text-muted)">No lists yet. Create one below.</div>';
     return '' +
@@ -5409,8 +5410,8 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         '<textarea class="acct-note" placeholder="Only you can see this…">' + esc(rec.note || '') + '</textarea></div>' +
       '<div class="acct-panel-row"><label>Tags</label><div class="acct-taglist">' +
         tags.map(tagChip).join('') +
-        '<input class="acct-tag-input" placeholder="add tag + Enter" onkeydown="acctTagKey(event,this)"></div></div>' +
-      '<div class="acct-panel-row"><label>Lists</label>' + listsHTML +
+        '<input class="acct-tag-input" placeholder="add tag + Enter" aria-label="Add private tag" oninput="acctSuggestTags(this)" onkeydown="acctTagKey(event,this)"></div><div class="acct-suggestions"></div></div>' +
+      '<div class="acct-panel-row"><label>Lists</label><input type="search" placeholder="Find a list…" aria-label="Find a list" oninput="acctFindLists(this)">' + listsHTML +
         '<div class="acct-newlist"><input placeholder="New list name…" onkeydown="if(event.key===\'Enter\'){acctNewListInline(this);event.preventDefault();}">' +
         '<button class="acct-mini" onclick="acctNewListInline(this.previousElementSibling)">Create</button></div></div>' +
       '<div class="acct-save-row"><button class="acct-save-btn" onclick="acctSavePanel(this)">Save</button>' +
@@ -5419,14 +5420,45 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
   }
   function tagChip(t) { return '<span class="acct-tag" data-tag="' + escAttr(t) + '">' + esc(t) + '<span class="x" onclick="acctRemoveTag(this)">×</span></span>'; }
 
+  function cleanName(value) { return value.normalize('NFKC').trim().replace(/\s+/g, ' '); }
+  function nameKey(value) { return cleanName(value).toLowerCase(); }
+  function rankedLists() {
+    var counts = new Map(Object.keys(state.lists).map(id => [id, 0]));
+    Object.values(state.papers).filter(isSaved).forEach(paper => {
+      new Set(paper.lists || []).forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+    });
+    return Object.keys(state.lists).sort((a,b) => counts.get(b) - counts.get(a) || listName(a).localeCompare(listName(b)));
+  }
+  window.acctFindLists = function(input) {
+    input.parentElement.querySelectorAll('.acct-listrow').forEach(row => {
+      row.style.display = nameKey(row.textContent).includes(nameKey(input.value)) ? '' : 'none';
+    });
+  };
+  window.acctSuggestTags = function(input) {
+    var box = input.parentElement.nextElementSibling;
+    box.replaceChildren();
+    var query = nameKey(input.value);
+    if (!query) return;
+    var seen = new Set(Array.from(input.parentElement.querySelectorAll('.acct-tag'), chip => nameKey(chip.dataset.tag)));
+    uniqueTags().sort().forEach(tag => {
+      var key = nameKey(tag);
+      if (!key.includes(query) || seen.has(key)) return;
+      seen.add(key);
+      var button = document.createElement('button');
+      button.type = 'button'; button.className = 'acct-mini'; button.textContent = tag;
+      button.onclick = () => { input.value = tag; acctTagKey({key:'Enter', preventDefault(){}}, input); input.focus(); };
+      box.append(button);
+    });
+  };
   window.acctTagKey = function (e, inp) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    var v = inp.value.trim(); if (!v) return;
     var wrap = inp.parentNode;
-    var dup = Array.prototype.some.call(wrap.querySelectorAll('.acct-tag'), function (c) { return c.dataset.tag.toLowerCase() === v.toLowerCase(); });
+    var v = cleanName(inp.value); if (!v) return;
+    v = uniqueTags().find(t => nameKey(t) === nameKey(v)) || v;
+    var dup = Array.prototype.some.call(wrap.querySelectorAll('.acct-tag'), function (c) { return nameKey(c.dataset.tag) === nameKey(v); });
     if (!dup) { var tmp = document.createElement('div'); tmp.innerHTML = tagChip(v); wrap.insertBefore(tmp.firstChild, inp); }
-    inp.value = '';
+    inp.value = ''; acctSuggestTags(inp);
   };
   window.acctRemoveTag = function (x) { var c = x.closest('.acct-tag'); c.parentNode.removeChild(c); };
 
@@ -5434,14 +5466,29 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var name = inp.value.trim(); if (!name) return; inp.value = '';
     createList(name).then(function (lid) {
       var row = inp.closest('.acct-panel-row');
+      var existing = Array.from(row.querySelectorAll('[data-lid]')).find(box => box.dataset.lid === lid);
+      if (existing) { existing.checked = true; return; }
       var ph = row.querySelector('.acct-nolists'); if (ph) ph.parentNode.removeChild(ph);
       var label = document.createElement('label'); label.className = 'acct-listrow';
       label.innerHTML = '<input type="checkbox" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
       row.insertBefore(label, row.querySelector('.acct-newlist'));
-    });
+    }).catch(error => { inp.value = name; alert(friendly(error)); });
   };
-  function createList(name) {
-    return listsCol().add({ name: name, createdAt: serverTime() }).then(function (ref) { return ref.id; });
+  async function createList(name) {
+    name = cleanName(name);
+    var key = nameKey(name), col = listsCol();
+    var existing = Object.keys(state.lists).find(id => nameKey(listName(id)) === key);
+    if (existing) return existing;
+    // Concurrent creations of the same name converge on the same document.
+    var hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    var base = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('');
+    return db.runTransaction(async tx => {
+      for (var n = 0; ; n++) {
+        var ref = col.doc(n ? base + '-' + n : base), snap = await tx.get(ref);
+        if (!snap.exists) { tx.set(ref, {name: name, createdAt: serverTime()}); return ref.id; }
+        if (nameKey(snap.data().name) === key) return ref.id;
+      }
+    });
   }
 
   window.acctSavePanel = function (btn) {
@@ -5463,7 +5510,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       var lists = Array.prototype.filter.call(panel.querySelectorAll('input[type=checkbox][data-lid]'), function (c) { return c.checked; })
         .map(function (c) { return c.dataset.lid; }).concat(extraLists);
       var rec = state.papers[id];
-      var data = mergeMeta(id, { note: note, tags: tags, lists: lists, starred: rec ? !!rec.starred : false, updatedAt: serverTime() });
+      var data = mergeMeta(id, { note: note, tags: tags, lists: Array.from(new Set(lists)), starred: rec ? !!rec.starred : false, updatedAt: serverTime() });
       // Keep the papers doc in lock-step with isSaved(): if nothing is saved (not
       // starred, empty note/tags/lists) delete any existing doc instead of
       // writing an empty "ghost". A ghost is invisible on the main page (its
@@ -5489,7 +5536,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
 
   // ── account control (header top-right) + menu ───────────────────────────
   function uniqueTags() {
-    var s = {}; Object.keys(state.papers).forEach(function (k) { (state.papers[k].tags || []).forEach(function (t) { s[t] = 1; }); });
+    var s = Object.create(null); Object.keys(state.papers).forEach(function (k) { (state.papers[k].tags || []).forEach(function (t) { s[t] = 1; }); });
     return Object.keys(s);
   }
 
@@ -5665,8 +5712,11 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var L = state.lists[lid]; if (!L) return;
     var name = prompt('Rename this list:', L.name || '');
     if (name === null) return;               // cancelled
-    name = name.trim();
+    name = cleanName(name);
     if (!name || name === L.name) return;
+    if (Object.keys(state.lists).some(id => id !== lid && nameKey(listName(id)) === nameKey(name))) {
+      alert('A list already uses that name.'); return;
+    }
     listsCol().doc(lid).set({ name: name }, { merge: true })
       .catch(function (err) { console.warn('rename list:', err && err.code); });
     // Optimistic; the snapshot confirms — and syncPublicLists() then republishes
@@ -5914,13 +5964,67 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       return true;
     });
   }
+  function mergeTools() {
+    var root = document.getElementById('libMergeTools');
+    root.replaceChildren();
+    for (const kind of ['lists', 'tags']) {
+      const lists = kind === 'lists';
+      const options = lists ? rankedLists().filter(id => !state.lists[id].public) : uniqueTags().sort();
+      if (options.length < 2) continue;
+      const details = document.createElement('details'), summary = document.createElement('summary');
+      summary.textContent = 'Merge private ' + kind;
+      details.append(summary);
+      const selected = new Set(), submit = document.createElement('button'), title = document.createElement('input');
+      title.placeholder = 'Merged ' + (lists ? 'list' : 'tag') + ' name';
+      title.setAttribute('aria-label',title.placeholder);
+      submit.textContent = 'Merge'; submit.disabled = true;
+      const refresh = () => { submit.disabled = selected.size < 2 || !cleanName(title.value); };
+      for (const id of options) {
+        const label = document.createElement('label'), box = document.createElement('input');
+        label.className = 'lib-chip'; box.type = 'checkbox';
+        box.onchange = () => { if (box.checked) selected.add(id); else selected.delete(id); refresh(); };
+        label.append(box, lists ? listName(id) : id); details.append(label);
+      }
+      title.oninput = refresh;
+      submit.onclick = async () => {
+        const name = cleanName(title.value);
+        const collision = lists ? Object.keys(state.lists) : uniqueTags();
+        if (collision.some(id => !selected.has(id) && nameKey(lists ? listName(id) : id) === nameKey(name))) {
+          alert('That name already exists. Include it in your selection or choose another name.'); return;
+        }
+        submit.disabled = true;
+        try {
+          const ids = [...selected], target = lists ? ids[0] : name;
+          const refs = Object.entries(state.papers).filter(([,p]) => (p[kind] || []).some(v => selected.has(v))).map(([id]) => papersCol().doc(id));
+          const sources = lists ? ids.map(id => listsCol().doc(id)) : [];
+          await db.runTransaction(async tx => {
+            const docs = await Promise.all(refs.map(ref => tx.get(ref)));
+            const originals = await Promise.all(sources.map(ref => tx.get(ref)));
+            if (originals.some(doc => !doc.exists || doc.data().public)) throw Error('A selected list changed. Reopen the merge controls.');
+            docs.forEach(doc => {
+              if (!doc.exists) return;
+              const old = doc.data()[kind] || [];
+              if (old.some(v => selected.has(v))) tx.update(doc.ref, {[kind]: [...new Set(old.map(v => selected.has(v) ? target : v))]});
+            });
+            if (lists) {
+              tx.update(sources[0], {name});
+              sources.slice(1).forEach(ref => tx.delete(ref));
+            }
+          });
+          acctSetLibFilter(lists ? 'list' : 'tag', target);
+        } catch (error) { alert('Merge failed. ' + error.message); refresh(); }
+      };
+      details.append(document.createElement('br'), title, submit); root.append(details);
+    }
+  }
   function renderLibraryBar() {
     var listChips = document.getElementById('libListChips');
     var tagChips = document.getElementById('libTagChips');
     if (!listChips) return;
+    mergeTools();
     var allActive = libFilter.type === 'all' ? ' active' : '';
     var html = '<span class="lib-chip' + allActive + '" onclick="acctSetLibFilter(\'all\',null)">All saved <span class="cnt">' + recordsFor('all').length + '</span></span>';
-    Object.keys(state.lists).sort(function (a, b) { return (state.lists[a].name || '').localeCompare(state.lists[b].name || ''); }).forEach(function (lid) {
+    rankedLists().forEach(function (lid) {
       var act = (libFilter.type === 'list' && libFilter.id === lid) ? ' active' : '';
       var isPub = !!state.lists[lid].public;
       html += '<span class="lib-chip list' + act + '" onclick="acctSetLibFilter(\'list\',\'' + escAttr(lid) + '\')">' + esc(state.lists[lid].name) +
