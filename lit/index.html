@@ -5426,7 +5426,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var lids = rankedLists();
     var listsHTML = lids.length
       ? lids.map(function (lid) {
-          return '<label class="acct-listrow"><input type="checkbox" data-list-name="' + esc(state.lists[lid].name).replace(/"/g, '&quot;') + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
+          return '<label class="acct-listrow"><input type="checkbox" data-list-name="' + esc(state.lists[lid].name).replace(/"/g, '&quot;') + '" onchange="acctSaveListMembership(this).catch(() => {})" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
         }).join('')
       : '<div class="acct-nolists" style="font-size:12.5px;color:var(--text-muted)">No lists yet. Create one below.</div>';
     return '' +
@@ -5448,6 +5448,32 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var saved = !!(paper && (paper.lists || []).includes(lid));
     var count = recordsFor('list', lid).length + Number(box.checked) - Number(saved);
     box.nextSibling.nodeValue = ' ' + box.dataset.listName + ' (' + count + ')';
+  };
+  window.acctSaveListMembership = async function (box) {
+    var panel = box.closest('.paper-acct-panel'), id = panel.dataset.pk;
+    var ref = papersCol().doc(id), lid = box.dataset.lid, checked = box.checked;
+    var status = panel.querySelector('.acct-save-status');
+    box.disabled = true;
+    acctUpdateListCount(box);
+    status.style.color = 'var(--text-muted)'; status.textContent = 'Saving list…';
+    try {
+      await db.runTransaction(async tx => {
+        var snap = await tx.get(ref), paper = snap.exists ? snap.data() : {};
+        var lists = new Set(paper.lists || []);
+        if (lists.has(lid) === checked) return;
+        if (checked) lists.add(lid); else lists.delete(lid);
+        paper.lists = Array.from(lists);
+        if (!isSaved(paper)) { tx.delete(ref); return; }
+        var changes = { lists: paper.lists, updatedAt: serverTime() };
+        tx.set(ref, snap.exists ? changes : mergeMeta(id, changes), { merge: true });
+      });
+      status.style.color = 'var(--green)'; status.textContent = 'List saved ✓';
+    } catch (error) {
+      box.checked = !!(state.papers[id] && (state.papers[id].lists || []).includes(lid));
+      acctUpdateListCount(box);
+      status.style.color = 'var(--red)'; status.textContent = friendly(error);
+      throw error;
+    } finally { box.disabled = false; }
   };
   function tagChip(t) { return '<span class="acct-tag" data-tag="' + esc(t).replace(/"/g, '&quot;') + '">' + esc(t) + '<span class="x" onclick="acctRemoveTag(this)">×</span></span>'; }
 
@@ -5498,12 +5524,12 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var pending = (inp.pendingCreation || Promise.resolve()).then(() => createList(name)).then(function (lid) {
       var row = inp.closest('.acct-panel-row');
       var existing = Array.from(row.querySelectorAll('[data-lid]')).find(box => box.dataset.lid === lid);
-      if (existing) { existing.checked = true; acctUpdateListCount(existing); return; }
+      if (existing) { existing.checked = true; return acctSaveListMembership(existing); }
       var ph = row.querySelector('.acct-nolists'); if (ph) ph.parentNode.removeChild(ph);
       var label = document.createElement('label'); label.className = 'acct-listrow';
-      label.innerHTML = '<input type="checkbox" data-list-name="' + esc(name).replace(/"/g, '&quot;') + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
+      label.innerHTML = '<input type="checkbox" data-list-name="' + esc(name).replace(/"/g, '&quot;') + '" onchange="acctSaveListMembership(this).catch(() => {})" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
       row.insertBefore(label, row.querySelector('.acct-newlist'));
-      acctUpdateListCount(label.firstChild);
+      return acctSaveListMembership(label.firstChild);
     });
     inp.pendingCreation = pending;
     pending.catch(error => { if (!inp.value) inp.value = name; alert(friendly(error)); })
@@ -5541,19 +5567,14 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     Promise.resolve(ready).then(function () {
       var note = panel.querySelector('.acct-note').value;
       var tags = Array.prototype.map.call(panel.querySelectorAll('.acct-tag'), function (c) { return c.dataset.tag; });
-      var lists = Array.prototype.filter.call(panel.querySelectorAll('input[type=checkbox][data-lid]'), function (c) { return c.checked; })
-        .map(function (c) { return c.dataset.lid; });
-      var rec = state.papers[id];
-      var data = mergeMeta(id, { note: note, tags: tags, lists: Array.from(new Set(lists)), starred: rec ? !!rec.starred : false, updatedAt: serverTime() });
-      // Keep the papers doc in lock-step with isSaved(): if nothing is saved (not
-      // starred, empty note/tags/lists) delete any existing doc instead of
-      // writing an empty "ghost". A ghost is invisible on the main page (its
-      // badge/library filter both use isSaved) but was counted by the sub-pages'
-      // raw count() aggregate, so the "My library" badge disagreed across pages.
-      if (!(data.starred || (data.note && data.note.trim()) || (data.tags && data.tags.length) || (data.lists && data.lists.length))) {
-        return papersCol().doc(id).delete();
-      }
-      return papersCol().doc(id).set(data, { merge: true });
+      var ref = papersCol().doc(id);
+      return db.runTransaction(async tx => {
+        var snap = await tx.get(ref), paper = snap.exists ? snap.data() : {};
+        var changes = { note: note, tags: tags, updatedAt: serverTime() };
+        if (isSaved(Object.assign({}, paper, changes))) {
+          tx.set(ref, snap.exists ? changes : mergeMeta(id, changes), { merge: true });
+        } else if (snap.exists) { tx.delete(ref); }
+      });
     }).then(function () {
       status.style.color = 'var(--green)'; status.textContent = 'Saved ✓';
       setTimeout(function () { status.textContent = ''; }, 2200);
