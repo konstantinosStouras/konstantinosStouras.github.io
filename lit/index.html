@@ -6090,6 +6090,35 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var key = rawKey(synth(record));
     return allPapers.find(function (paper) { return rawKey(paper) === key; });
   }
+  // Older saves predate journalKey. For a DOI outside the citation graph,
+  // use the publisher's journal token to choose a file, then match the full DOI.
+  function libraryDoiStem(doi) {
+    var slash = doi.indexOf('/');
+    if (slash < 0) return '';
+    var suffix = doi.slice(slash + 1);
+    var paren = suffix.indexOf('(');
+    var stem = paren >= 0 ? suffix.slice(0, paren + 1).replace(/^s/, '')
+      : suffix.replace(/[0-9].*$/, '').replace(/[.-]+$/, '');
+    // Numeric journal identifiers also occur in SAGE and Elsevier DOIs.
+    if (stem.length < 3) stem = (suffix.match(/^s?d{8}/) || [''])[0];
+    return stem ? doi.slice(0, slash + 1) + stem : '';
+  }
+  var libraryStemKeys = null;
+  function libraryJournalHint(doi, index) {
+    var stem = libraryDoiStem(doi);
+    if (!stem) return '';
+    if (!libraryStemKeys) {
+      libraryStemKeys = new Map();
+      Object.keys(index).forEach(function (indexedDoi) {
+        var prefix = libraryDoiStem(indexedDoi);
+        var key = index[indexedDoi][1];
+        if (!prefix || !key) return;
+        if (!libraryStemKeys.has(prefix)) libraryStemKeys.set(prefix, key);
+        else if (libraryStemKeys.get(prefix) !== key) libraryStemKeys.set(prefix, '');
+      });
+    }
+    return libraryStemKeys.get(stem) || '';
+  }
   async function loadLibraryPapers(records, version) {
     await librarySourcesReady;
     if (!libraryMode || version !== libraryLookupVersion) return;
@@ -6098,8 +6127,9 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     if (!libraryMode || version !== libraryLookupVersion) return;
     var keys = new Set();
     records.forEach(function (r) {
-      var entry = index[normDoi(r.doi)];
-      var key = r.journalKey || (entry && entry[1]);
+      var doi = normDoi(r.doi);
+      var entry = index[doi];
+      var key = r.journalKey || (entry && entry[1]) || libraryJournalHint(doi, index);
       if (key) keys.add(key);
     });
     await Promise.all(Array.from(keys, function (key) {
