@@ -5981,9 +5981,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       papersRaw.length.toLocaleString() + ' paper' + (papersRaw.length === 1 ? '' : 's') +
       (pub.owner ? ' · shared by <span class="shared-owner">' + esc(pub.owner) + '</span>' : '') +
       ' · read-only';
-    // Enrich with the live catalog where the DOI is loaded (abstracts, tags,
-    // pre-print links); otherwise render from the shared snapshot alone.
-    var papers = papersRaw.map(function (r) { return paperByDoi(r.doi) || synth(r); });
+    var papers = savedListPapers(papersRaw, true);
     if (typeof filtered !== 'undefined') filtered = papers;
     var countEl = document.getElementById('resultsCount');
     if (countEl) countEl.innerHTML = '<strong>' + papers.length.toLocaleString() + '</strong> shared paper' + (papers.length === 1 ? '' : 's');
@@ -6107,7 +6105,20 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       return '<span class="lib-chip tag' + act + '" onclick="acctSetLibFilter(\'tag\',\'' + escAttr(t) + '\')">🏷 ' + esc(t) + ' <span class="cnt">' + recordsFor('tag', t).length + '</span></span>';
     }).join('');
   }
-  var libraryLookupVersion = 0;
+  function savedListPapers(records, shared) {
+    var missing = [];
+    var papers = records.map(function (r, idx) {
+      var paper = savedCatalogPaper(r);
+      if (paper) return paper;
+      missing.push(idx);
+      return synth(r);
+    });
+    function isCurrent() { return filtered === papers && (shared ? sharedActive : libraryMode); }
+    if (missing.length) loadSavedPapers(records, papers, missing, isCurrent).catch(function (err) {
+      console.warn('Saved paper metadata lookup failed', err);
+    });
+    return papers;
+  }
   function savedCatalogPaper(record) {
     if (record.doi) return paperByDoi(record.doi);
     var key = rawKey(synth(record));
@@ -6133,21 +6144,24 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     return (await libraryBuckets.get(bucket))[key];
   }
 
-  async function loadLibraryPapers(records, papers, missing, version) {
+  async function loadSavedPapers(records, papers, missing, isCurrent) {
     await librarySourcesReady;
     await refsManifestPromise;
-    if (!libraryMode || version !== libraryLookupVersion) return;
+    if (!isCurrent()) return;
     await Promise.all(missing.map(async function (idx) {
       var key = await savedJournalKey(records[idx]);
-      if (!key || !libraryMode || version !== libraryLookupVersion) return;
+      if (!key || !isCurrent()) return;
       if (EXTRA_SRC[key]) await loadExtraSource(key, false);
       else await loadNativeSource(key, false);
       var paper = savedCatalogPaper(records[idx]);
       if (!paper) return;
       function updateCard() {
-        if (!libraryMode || version !== libraryLookupVersion) return;
+        if (!isCurrent()) return;
         var card = document.getElementById('papersList').children[idx];
-        if (!card) return;
+        if (!card || !card.classList.contains('paper-card')) {
+          papers[idx] = paper; // Show more reads this same array.
+          return;
+        }
         if (card.querySelector('.open, :focus')) {
           setTimeout(updateCard, 400);
           return;
@@ -6173,17 +6187,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
       });
     }
     recs.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    var missing = [];
-    var papers = recs.map(function (r, idx) {
-      var paper = savedCatalogPaper(r);
-      if (paper) return paper;
-      missing.push(idx);
-      return synth(r);
-    });
-    var version = ++libraryLookupVersion;
-    if (missing.length) loadLibraryPapers(recs, papers, missing, version).catch(function (err) {
-      console.warn('Saved paper metadata lookup failed', err);
-    });
+    var papers = savedListPapers(recs, false);
     if (typeof filtered !== 'undefined') filtered = papers;
 
     var countEl = document.getElementById('resultsCount');
