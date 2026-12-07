@@ -5424,7 +5424,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var lids = rankedLists();
     var listsHTML = lids.length
       ? lids.map(function (lid) {
-          return '<label class="acct-listrow"><input type="checkbox" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
+          return '<label class="acct-listrow"><input type="checkbox" data-list-name="' + escAttr(state.lists[lid].name) + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '"' + (inLists.indexOf(lid) >= 0 ? ' checked' : '') + '> ' + esc(state.lists[lid].name) + ' (' + recordsFor("list", lid).length + ')</label>';
         }).join('')
       : '<div class="acct-nolists" style="font-size:12.5px;color:var(--text-muted)">No lists yet. Create one below.</div>';
     return '' +
@@ -5440,6 +5440,13 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         '<span class="acct-save-status"></span>' +
         '<span class="acct-link" style="margin-left:auto" onclick="acctRemovePaper(this)">Remove from library</span></div>';
   }
+  window.acctUpdateListCount = function (box) {
+    var lid = box.dataset.lid, id = box.closest('.paper-acct-panel').dataset.pk;
+    var paper = state.papers[id];
+    var saved = !!(paper && (paper.lists || []).includes(lid));
+    var count = recordsFor('list', lid).length + Number(box.checked) - Number(saved);
+    box.nextSibling.nodeValue = ' ' + box.dataset.listName + ' (' + count + ')';
+  };
   function tagChip(t) { return '<span class="acct-tag" data-tag="' + esc(t).replace(/"/g, '&quot;') + '">' + esc(t) + '<span class="x" onclick="acctRemoveTag(this)">×</span></span>'; }
 
   function cleanName(value) { return value.normalize('NFKC').trim().replace(/\s+/g, ' '); }
@@ -5489,11 +5496,12 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     var pending = (inp.pendingCreation || Promise.resolve()).then(() => createList(name)).then(function (lid) {
       var row = inp.closest('.acct-panel-row');
       var existing = Array.from(row.querySelectorAll('[data-lid]')).find(box => box.dataset.lid === lid);
-      if (existing) { existing.checked = true; return; }
+      if (existing) { existing.checked = true; acctUpdateListCount(existing); return; }
       var ph = row.querySelector('.acct-nolists'); if (ph) ph.parentNode.removeChild(ph);
       var label = document.createElement('label'); label.className = 'acct-listrow';
-      label.innerHTML = '<input type="checkbox" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
+      label.innerHTML = '<input type="checkbox" data-list-name="' + escAttr(name) + '" onchange="acctUpdateListCount(this)" data-lid="' + escAttr(lid) + '" checked> ' + esc(name);
       row.insertBefore(label, row.querySelector('.acct-newlist'));
+      acctUpdateListCount(label.firstChild);
     });
     inp.pendingCreation = pending;
     pending.catch(error => { if (!inp.value) inp.value = name; alert(friendly(error)); })
@@ -5751,7 +5759,8 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
     // Any open per-card panels show the list as a checkbox row — refresh its text.
     Array.prototype.forEach.call(document.querySelectorAll('.paper-acct-panel input[type=checkbox][data-lid]'), function (cb) {
       if (cb.dataset.lid !== lid) return;
-      if (cb.nextSibling && cb.nextSibling.nodeType === 3) cb.nextSibling.nodeValue = ' ' + name;
+      cb.dataset.listName = name;
+      acctUpdateListCount(cb);
     });
   };
   window.acctDeleteList = function (ev, lid) {
@@ -8988,6 +8997,7 @@ loadRecent(); // pre-fetch the small recent.json so the "Recently added" view op
         var m = {};
         snap.forEach(function (d) { var x = d.data() || {}; x.id = d.id; if (x.updatedAt && x.updatedAt.toMillis) x.updatedAt = x.updatedAt.toMillis(); m[d.id] = x; });
         state.papers = m; papersSnapshotSeen = true; onData();
+        document.querySelectorAll('.paper-acct-panel.open [data-lid]').forEach(acctUpdateListCount);
       }, function (err) { console.warn('papers listener:', err && err.code); });
       unsubLists = listsCol().onSnapshot(function (snap) {
         var m = {}; snap.forEach(function (d) { var x = d.data() || {}; m[d.id] = { name: x.name || '(untitled)', createdAt: x.createdAt, public: !!x.public, shareId: x.shareId || '' }; });
