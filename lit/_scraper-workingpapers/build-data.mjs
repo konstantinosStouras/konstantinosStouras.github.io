@@ -703,6 +703,12 @@ async function main() {
     byKey.delete(k);
     retired++;
   }
+  // Verified revised SSRN posting may already be absent from the archive.
+  // Seed the published card independently of encountering the old working row.
+  if (!MOCK && supplement['10.1002/smj.3256']?.u !== 'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3487999') {
+    supplement['10.1002/smj.3256'] = {u:'https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3487999',s:'ssrn'};
+    supplementChanged = true;
+  }
   if (retired) console.log(`retired ${retired} now-published working paper(s) → linked as published-paper pre-prints`);
 
   // 3c. Collapse duplicate postings of the same working paper (re-posted SSRN
