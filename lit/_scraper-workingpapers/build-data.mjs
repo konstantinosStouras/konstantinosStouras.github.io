@@ -313,9 +313,13 @@ export function matchPublished(rec, byTitle) {
   const candidates = publishedCandidates(rec, byTitle).filter(c => !isSupportingDocument(c.title)
     && !(/\bunsupervised\b/i.test(rec.Title) && /\bsupervised\b/i.test(c.title))
     && !(/\bsupervised\b/i.test(rec.Title) && /\bunsupervised\b/i.test(c.title)));
-  const confident = candidates.filter(c => c.exact || c.score >= 0.9);
+  const stem = t => String(t).includes(':') ? normTitle(String(t).split(':')[0]) : '';
+  const confident = candidates.filter(c => c.exact || c.score >= 0.9 ||
+    (c.last.size >= 3 && c.score >= 0.72 && stem(rec.Title).length >= 18 &&
+     stem(rec.Title) === stem(c.title)));
+  
   // Never choose arbitrarily between multiple published articles.
-  return confident.length === 1 && (!candidates[1] || candidates[0].score - candidates[1].score >= 0.05)
+  return confident.length === 1 && confident[0] === candidates[0] && (!candidates[1] || candidates[0].score - candidates[1].score >= 0.05)
     ? confident[0] : null;
 }
 
@@ -667,6 +671,7 @@ async function main() {
         const prev = byKey.get(k);
         if (!prev) { foundThisRun++; rec['Date Added'] = PULL_DATE; }
         else if (prev['Date Added']) rec['Date Added'] = prev['Date Added'];
+        if (!rec.Abstract && prev?.Abstract) rec.Abstract = prev.Abstract;
         byKey.set(k, rec); // refresh (citation counts, abstract) even if seen
         found++;
       }
@@ -690,7 +695,7 @@ async function main() {
   let supplementChanged = false, retired = 0;
   for (const [k, r] of byKey) {
     const m = matchPublished(r, byTitle);
-    if (!m) continue;
+    if (!m || !r.Preprint) continue;
     if (r.Preprint && (!supplement[m.doi] || supplement[m.doi].u !== r.Preprint)) {
       supplement[m.doi] = { u: r.Preprint, s: r.PreprintSrc || '' };
       supplementChanged = true;
@@ -704,6 +709,42 @@ async function main() {
   //     versions, the same paper on two hosts) so it is listed exactly once.
   const collapsed = collapseWpDuplicates(byKey);
   if (collapsed) console.log(`collapsed ${collapsed} duplicate posting(s) of already-archived working papers`);
+
+  if (!MOCK) {
+    const attempts = await loadJson(join(DATA_DIR, '_abstract-attempts.json'), {});
+    const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0,10);
+    const missing = [...byKey.values()].filter(r => !r.Abstract && sourceVersionDOI(r) &&
+      (!attempts[recKey(r)] || attempts[recKey(r)] < cutoff))
+      .sort((a,b) => Number(b.Year || 0) - Number(a.Year || 0));
+    let recovered = 0;
+    for (const r of missing.slice(0,120)) {
+      const doi = sourceVersionDOI(r);
+      try {
+        const res = await fetch('https://api.crossref.org/works/' + encodeURIComponent(doi) +
+          '?mailto=' + encodeURIComponent(MAILTO), {signal: AbortSignal.timeout(6000)});
+        if (res.status === 429 || res.status >= 500) break;
+        if (res.ok) {
+          const m = (await res.json()).message;
+          if (m.DOI?.toLowerCase() === doi && m.abstract)
+            r.Abstract = stripPageFurniture(cleanText(m.abstract)).slice(0, MAX_ABSTRACT);
+        }
+        if (!r.Abstract && /^10[.]2139[/]ssrn[.]\d+$/.test(doi)) {
+          const id = doi.split('.').at(-1);
+          const page = await fetch('https://papers.ssrn.com/sol3/papers.cfm?abstract_id=' + id,
+            {signal: AbortSignal.timeout(6000), redirect:'error'});
+          if (page.ok) {
+            const block = (await page.text()).match(/<div[^>]*class=["'][^"']*\babstract-text\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
+            if (block) r.Abstract = stripPageFurniture(cleanText(block)).replace(/^Abstract\s*/i,'').slice(0, MAX_ABSTRACT);
+          }
+        }
+        if (r.Abstract) { recovered++; delete attempts[recKey(r)]; }
+        else attempts[recKey(r)] = PULL_DATE;
+      } catch { break; }
+      await new Promise(resolve => setTimeout(resolve,300));
+    }
+    await writeJson('_abstract-attempts.json', attempts);
+    console.log('Recovered working-paper abstracts:', recovered);
+  }
 
   // 4. Regroup by source and write everything.
   const bySource = {};
