@@ -3538,6 +3538,12 @@ function applyFilters() {
     return 0;
   });
 
+  // Stable partition preserves the selected sort within each publication group.
+  if (!searchResult.ordered) {
+    const published = [], working = [];
+    for (const paper of filtered) (isWorkingPaperRow(paper) ? working : published).push(paper);
+    filtered = searchResult.rows = published.concat(working);
+  }
   litRememberSearchOrder(searchResult);
   currentPage = 1;
   renderPage();
@@ -3957,6 +3963,7 @@ function renderRecent() {
   // with unpublished rows".
   var recent = dated
     .sort(function(a, b) {
+      if ((refined || sel.journal.size || sel.jtype.size) && a.w !== b.w) return a.w - b.w;
       if (a.day !== b.day) return a.day < b.day ? 1 : -1;   // newest day first
       return (a.w - b.w) || (b.d - a.d);                    // published lead the day
     })
