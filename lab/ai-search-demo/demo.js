@@ -34,11 +34,11 @@ const LATENCY_MS=320;
       .replace(/\{scored\}/g, P.rounds.scoredPerBlock)
       .replace(/\{warmup\}/g, P.rounds.warmupPerBlock)
       .replace(/\{scoreRule\}/g, bestFoundRule()
-        ? 'Your score for the round is the best prize you have revealed, minus everything you spent that round.'
+        ? 'Your score is the highest open prize minus everything you spent that round.'
         : 'Your score for the round is the true prize at the position you nominate, minus everything you spent that round.')
       .replace(/\{scoreRuleNote\}/g, bestFoundRule()
-        ? 'You start at 0. Only prizes you reveal count. Pre-opened prizes are clues. ' +
-          'Stopping never opens anything new, so a position you never revealed cannot be taken, however promising it looks.'
+        ? 'Prizes open at the start are free and count just like prizes you reveal. ' +
+          'If no prize is open, your best prize is 0. Stopping opens nothing new.'
         : 'You may nominate any position \u2014 one you revealed, or one you never touched. The true prize there is ' +
           'what counts, whatever you believed about it.')
       .replace(/\{stopVerb\}/g, bestFoundRule() ? 'stop' : 'stop and nominate one position')
@@ -48,7 +48,7 @@ const LATENCY_MS=320;
   }
   function bestFoundRule() { return !(P && P.costs && P.costs.stopRule === 'nominate'); }
   function bestKnown() {
-    var known = revealedPairs(), best = null;
+    var known = preOpenedPairs().concat(revealedPairs()), best = null;
     known.forEach(function (x) { if (best == null || x.val > best.val) best = x; });
     return best;
   }
@@ -101,7 +101,7 @@ function goto(phase){ S.phase=phase; route(); }
       li.push('Every answer looks and arrives the same way, whether it was known or guessed.');
     }
     li.push(bestFoundRule()
-      ? '<b>Stopping</b> is free and opens nothing new. Your score is the <b>best prize you have revealed, minus ' +
+      ? '<b>Stopping</b> is free and opens nothing new. Your score is the <b>highest open prize (including any open at the start), minus ' +
         'everything you spent</b> that round — which can be negative.'
       : '<b>Stopping</b> is free. Your score is the <b>true prize where you stop, minus everything you spent</b> ' +
         'that round — which can be negative.');
@@ -334,9 +334,9 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
       out.push('<b>Revealing</b> a position costs <b>' + P.costs.revealCost +
         ' points</b> and shows its true prize.');
     }
-    if (preOpenedPairs().length) out.push('Pre-opened prizes are clues and do not count towards your score.');
+    if (preOpenedPairs().length) out.push('Prizes open at the start count towards your score and cost nothing.');
     out.push('<b>Stopping</b> is free: you score the ' + (bestFoundRule()
-      ? '<b>best prize you have revealed</b>' : '<b>true prize where you stop</b>') +
+      ? '<b>highest open prize</b>' : '<b>true prize where you stop</b>') +
       ', minus everything you spent.');
     el.innerHTML = '<b>Remember</b>: ' + out.join(' ');
   }
@@ -445,7 +445,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     if (!el) return;
     var html = '';
     if (preOpenedPairs().length) {
-      html += '<span class="lg"><i class="sw pre"></i> open at the start (clue only)</span>';
+      html += '<span class="lg"><i class="sw pre"></i> open at the start (free, counts towards score)</span>';
     }
     if (revealedPairs().length) {
       html += '<span class="lg"><i class="sw rev"></i> you revealed (true prize)</span>';
@@ -522,7 +522,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     }
     if ($('stop-note')) {
       $('stop-note').textContent = bestFoundRule()
-        ? 'Ends the round and takes the best prize you have revealed, minus what you spent. It never opens a new position.'
+        ? 'You keep the highest open prize, including any open at the start, minus what you spent. Stopping opens nothing new.'
         : 'Ends the round on the selected position. Your score is the true prize there, minus what you spent.';
     }
     var capMsg = '';
@@ -690,7 +690,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     } else if (result.nominated_position == null || result.nomination_type === 'nothing_found') {
       lines.push('<div class="res-line">You stopped without finding a prize.</div>');
     } else {
-      lines.push('<div class="res-line">You stopped and took the best prize you had found, at position <b>' +
+      lines.push('<div class="res-line">You took the highest open prize at position <b>' +
         result.nominated_position + '</b>.</div>');
     }
     lines.push('<div class="res-big">' + result.nominated_true_value + ' points</div>');
@@ -827,7 +827,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     passiveRounds++;
     if (passiveRounds < 3) return null;
     passiveRounds = 0;
-    return 'A reminder: your score is the best prize you found, minus what you spent. ' +
+    return 'Your score is the highest open prize minus what you spent. ' +
       'Opening even one position tells you what is really there.';
   }
   function nextRound() {
@@ -854,7 +854,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
         'at some positions and guesses everywhere else &mdash; you are not told which, or how many. ' +
         'Everything you reveal is added to what it knows.</li>' : '') +
       (bestFoundRule()
-        ? '<li>Stopping ends the round and takes the <b>best prize you have revealed</b> \u2014 minus everything ' +
+        ? '<li>Stopping takes the <b>highest open prize</b> (including prizes open at the start) \u2014 minus everything ' +
           'you spent this round. It never opens a new position.</li>'
         : '<li>Your score is the <b>true prize at the position you stop on</b>, minus everything you spent this round.</li>') +
       '<li>Prizes are drawn afresh every round.</li>' +
@@ -1090,15 +1090,15 @@ function explainChoices(id, descriptions) {
 function setupChoices(){
   const aiText=k=>'The AI starts with '+k+' private prizes plus any open prizes. It learns from each reveal. Asking costs 2 points and gives an estimate that may be wrong.';
   explainChoices('treatment',{
-    OFF:'Search on your own. Each reveal costs 4 points and shows the true prize. Keep the best prize you reveal, minus your costs.',
+    OFF:'Search on your own. Each reveal costs 4 points and shows the true prize. Keep the highest open prize, including any open at the start, minus your costs.',
     SPARSE:aiText(P.ai.sparseK),
     DENSE:aiText(P.ai.denseK)
   });
   explainChoices('shape',{
     OPEN:'All 100 prizes are hidden. Choose where to make your first reveal.',
-    FRONTIER:'Four prizes are shown as clues near the middle. Most unexplored positions lie beyond the outermost open prizes.',
-    BALANCED:'Three prizes are shown as clues, one near each end and one near the middle. You can search between them or explore beyond them.',
-    GAP:'Three prizes are shown as clues, with two very close to the ends. Almost all unexplored positions lie in the two wide gaps between them.'
+    FRONTIER:'Four prizes near the middle are open for free and count towards your score. Most unexplored positions lie beyond the outermost open prizes.',
+    BALANCED:'Three prizes count from the start, one near each end and one near the middle. You can search between them or explore beyond them.',
+    GAP:'Three prizes count from the start, with two very close to the ends. Almost all unexplored positions lie in the two wide gaps between them.'
   });
 }
 
@@ -1186,7 +1186,7 @@ function updateReader(id){
   if(reading){
     const examples={
       'instructions1':['Position 40 holds 50 points. Its neighbour at 41 must hold between 40 and 60.',{selected:41,revealed:[{pos:40,val:50}]}],
-      'instructions3':['Two reveals cost 8 points. Your best prize is 72, so stopping earns 64.',{revealed:[{pos:20,val:54},{pos:70,val:72}]}],
+      'instructions3':['The free starting prize of 72 beats your reveal of 54. You keep 72 minus 4, for a score of 68.',{preOpened:[{pos:70,val:72}],revealed:[{pos:20,val:54}]}],
       'aiinstructions1':['If the nearest known prizes are 40 and 80, the AI estimates 60 halfway between them.',{preOpened:[{pos:20,val:40},{pos:80,val:80}],asked:[{pos:50,val:60}]}],
       'aiinstructions2':['The diamond shows an estimate of 60. Revealing the prize gives 48 and teaches the AI the true value.',{asked:[{pos:50,val:60}],revealed:[{pos:50,val:48}]}]
     };

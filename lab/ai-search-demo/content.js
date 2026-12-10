@@ -24,7 +24,7 @@ window.SVContent = {
     {
       "id": "i5",
       "title": "Rounds are independent",
-      "body": "In Part 1 you search on your own. In Part 2 you can also ask the AI. There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. These are clues only. They do not count towards your score.\n\nA reminder of the rules appears above the chart in every round."
+      "body": "In Part 1 you search on your own. In Part 2 you can also ask the AI. There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. These prizes count towards your score. If you stop immediately, you keep the highest of them.\n\nA reminder of the rules appears above the chart in every round."
     }
   ],
   "AI_INSTRUCTIONS": [
@@ -83,7 +83,7 @@ window.SVContent = {
     },
     {
       "id": "q_cost",
-      "prompt": "In one round you reveal three positions and then stop. The best of the three holds 60 points. What is your score for that round?",
+      "prompt": "With no prizes open at the start and no AI questions, you reveal three positions and then stop. The best of the three holds 60 points. What is your score for that round?",
       "options": [
         "The best prize I revealed, minus the 3 × {revealCost} points I spent",
         "The prize where I stopped, with nothing deducted",
@@ -95,7 +95,7 @@ window.SVContent = {
     },
     {
       "id": "q_score",
-      "prompt": "You reveal six positions and then stop. The best of them holds 20 points. What is your score for that round?",
+      "prompt": "With no prizes open at the start and no AI questions, you reveal six positions and then stop. The best of them holds 20 points. What is your score for that round?",
       "options": [
         "Below zero — the prize minus everything I spent, which can be negative",
         "Zero — a round can never score below zero",
@@ -142,7 +142,7 @@ window.SVContent = {
         "The average of 70 points and the true prize"
       ],
       "answer": 0,
-      "why": "The AI is exactly right at the positions it knows and guesses everywhere else, and nothing in an answer tells you which of the two you have just been given. Only a prize you have actually revealed counts — being right once says nothing about the next answer."
+      "why": "The AI is exactly right at the positions it knows and guesses everywhere else, and nothing in an answer tells you which of the two you have just been given. Only open prizes count, including those open at the start. An accurate answer earlier does not guarantee another one."
     },
     {
       "id": "qai_right",
@@ -499,8 +499,8 @@ window.SVContent = {
     ],
     "rush": {
       "title": "Finish this round already?",
-      "bodyNone": "You have not opened a single position in this round, so there is nothing yet to tell you what is really out there. There is no time limit — a moment more here can be worth a lot of points.",
-      "bodyFew": "You have opened {did} of the {J} positions in this round. There is no time limit — a moment more here can be worth a lot of points.",
+      "bodyNone": "You have made no paid moves this round. Any prizes open at the start already count. There is no time limit — a moment more here can be worth a lot of points.",
+      "bodyFew": "You have made {did} paid moves this round. There is no time limit — a moment more here can be worth a lot of points.",
       "stay": "Keep searching",
       "go": "Stop anyway"
     }
