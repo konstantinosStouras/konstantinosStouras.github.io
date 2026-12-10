@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Search With and Without Generative AI · Interactive study demo</title>
+<meta name="description" content="Explore 100 hidden prizes with or without AI assistance. Try one round, browse instructions or experience the full study.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232780e3'/%3E%3Cpolyline points='4,22 12,10 18,18 24,6 28,14' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="reader.css"></head>
+<body>
+<header class="reader">
+<div class="top"><a href="./">← Back to welcome</a><span>Demo · Nothing is saved</span></div>
+<div id="selectors" hidden>
+<h1 id="page-title"></h1>
+<div class="options" id="task" hidden>
+<label>Treatment<select id="treatment"><option value="OFF">Without AI</option><option value="SPARSE" selected>With AI — sparse</option><option value="DENSE">With AI — dense</option></select></label>
+<label>Starting positions<select id="shape"><option value="OPEN">None open</option><option value="FRONTIER" selected>Pre-opened — frontier</option><option value="BALANCED">Pre-opened — balanced</option><option value="GAP">Pre-opened — gap</option></select></label>
+<label>Round<select id="round"></select></label>
+<button id="restart">Restart round</button><button id="rules">Instructions</button>
+</div>
+<div class="options" id="reading" hidden>
+<label>Study order<select id="sequence"><option value="A">Without AI first</option><option value="B">With AI first</option></select></label>
+<label>Instruction section<select id="section"></select></label>
+<a href="demo.html#task">Try a search task →</a>
+</div>
+<p id="study-order" hidden></p></div></header>
+<div class="wrap">
+    <section class="screen active" id="s-loading">
+      <p class="muted center" style="margin-top:40px;">Loading&hellip;</p>
+    </section>
+    <section class="screen" id="s-consent">
+      <h1>Before you begin</h1>
+      <div class="card">
+        <div id="consent-body"></div>
+        <label class="consent-line">
+          <input type="checkbox" id="consent-box" />
+          <span>I understand this is a demonstration.</span>
+        </label>
+        <div class="right" style="margin-top:14px;">
+          <button class="btn btn-green" id="btn-consent" disabled>Continue</button>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="s-registration">
+      <h1>About you</h1>
+      <p class="muted">These optional questions appear in the study. You can leave them blank.</p>
+      <div class="card">
+        <div id="reg-body"></div>
+        <div class="right" style="margin-top:14px;">
+          <button class="btn btn-green" id="btn-reg">Continue</button>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="s-instructions">
+      <div class="step-tag" id="instr-step"></div>
+      <h1 id="instr-title"></h1>
+      <div class="card" id="instr-body"></div>
+      <div class="pager">
+        <button class="btn btn-ghost" id="btn-instr-back">Back</button>
+        <button class="btn btn-green" id="btn-instr-next">Next</button>
+      </div>
+    </section>
+    <section class="screen" id="s-quiz">
+      <h1>Quick check</h1>
+      <p class="muted">Check your understanding before starting the rounds.</p>
+      <div class="reminder" id="quiz-reminder"></div>
+      <div id="quiz-body"></div>
+      <div class="feedback bad" id="quiz-feedback" style="display:none;"></div>
+      <div class="right" style="margin-top:14px;"><button class="btn btn-green" id="btn-quiz">Submit answers</button></div>
+    </section>
+    <section class="screen" id="s-aiinstructions">
+      <div class="step-tag ai" id="ai-step"></div>
+      <h1 id="ai-title"></h1>
+      <div class="card" id="ai-body"></div>
+      <div class="pager">
+        <button class="btn btn-ghost" id="btn-ai-back">Back</button>
+        <button class="btn btn-green" id="btn-ai-next">Next</button>
+      </div>
+    </section>
+    <section class="screen" id="s-aiquiz">
+      <h1>Quick check &mdash; the AI</h1>
+      <p class="muted">These are about how the AI works.</p>
+      <div class="reminder" id="aiquiz-reminder"></div>
+      <div id="aiquiz-body"></div>
+      <div class="feedback bad" id="aiquiz-feedback" style="display:none;"></div>
+      <div class="right" style="margin-top:14px;"><button class="btn btn-green" id="btn-aiquiz">Submit answers</button></div>
+    </section>
+    <section class="screen" id="s-blockintro">
+      <h1 id="bi-title"></h1>
+      <div class="card" id="bi-body"></div>
+      <div class="right"><button class="btn btn-green" id="btn-bi">Continue</button></div>
+    </section>
+    <section class="screen" id="s-round">
+      <div class="round-head">
+        <div>
+          <div class="round-label" id="round-label"></div>
+          <div class="round-sub" id="round-sub"></div>
+        </div>
+        <div class="round-head-right">
+          <div class="side-round" title="Rounds in the whole study, practice rounds included.">
+            <span class="side-round-n" id="side-round-n">Round 1 / 28</span>
+            <span class="side-round-left" id="side-round-left"></span>
+          </div>
+        </div>
+      </div>
+      <div class="round-reminder" id="round-reminder"></div>
+      <div class="round-grid">
+        <aside class="side-col">
+          <div class="score-band" id="score-band">
+            <div class="sb net"><span class="sb-l">Net value if you stop right now</span><span class="sb-v" id="sb-net">&mdash;</span></div>
+            <div class="sb"><span class="sb-l">Best prize found</span><span class="sb-v" id="sb-best">&mdash;</span></div>
+            <div class="sb"><span class="sb-l">Total cost of revealing</span><span class="sb-v cost"><span id="sb-reveal">0</span><span class="sub" id="sb-reveal-n"></span></span></div>
+            <div class="sb ai" id="sb-ai-wrap"><span class="sb-l">Total cost of asking the AI</span><span class="sb-v cost"><span id="sb-ai">0</span><span class="sub" id="sb-ai-n"></span></span></div>
+          </div>
+        </aside>
+        <div class="chart-col">
+          <div class="legend" id="legend"></div>
+          <div class="plot-wrap"><div id="plot"></div></div>
+          <div class="controls">
+            <span class="small muted">Position</span>
+            <button class="btn btn-ghost btn-sm arrow" id="btn-pos-left" title="Previous position" aria-label="Previous position">&#8592;</button>
+            <input type="range" id="pos-slider" min="1" max="100" value="50" step="1"
+                   aria-label="Select a position from 1 to 100" />
+            <button class="btn btn-ghost btn-sm arrow" id="btn-pos-right" title="Next position" aria-label="Next position">&#8594;</button>
+            <input type="number" id="pos-input" min="1" max="100" value="50" aria-label="Selected position" />
+          </div>
+          <div class="note warn" id="cap-note" style="display:none;"></div>
+          <div class="answer-flash" id="answer-flash"></div>
+          <div class="tip" id="tip" role="status" aria-live="polite">
+            <span id="tip-text"></span>
+            <button type="button" class="tip-x" id="tip-close" aria-label="Dismiss">&times;</button>
+          </div>
+          <div class="act-row">
+            <div class="act-pair" id="act-pair">
+              <div class="act-cell" id="ask-panel">
+                <button class="btn btn-act ask" id="btn-ask">Ask the AI <span class="cost-tag q" id="ask-cost">&minus;2 points</span></button>
+              </div>
+              <div class="act-cell" id="reveal-panel">
+                <button class="btn btn-act reveal" id="btn-reveal">Reveal <span class="cost-tag r" id="reveal-cost">&minus;4 points</span></button>
+              </div>
+            </div>
+            <div class="act-sep"></div>
+            <div class="act-stop">
+              <button class="btn btn-amber" id="btn-nominate">Stop and nominate</button>
+              <p class="act-note" id="stop-note"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="s-interstitial">
+      <h1>Round complete</h1>
+      <div class="plot-wrap"><div id="inter-plot"></div></div>
+      <div class="card center" style="max-width:620px; margin:16px auto;">
+        <div id="inter-body"></div>
+        <div style="margin-top:18px;"><button class="btn btn-green" id="btn-continue">Continue</button></div>
+      </div>
+    </section>
+    <section class="screen" id="s-survey">
+      <h1>A few questions</h1>
+      <p class="muted">These are the original exit questions. Answers stay on this page and are discarded.</p>
+      <div class="card">
+        <div id="survey-body"></div>
+        <div class="feedback bad" id="survey-feedback" style="display:none;"></div>
+        <div class="right" style="margin-top:8px;"><button class="btn btn-ghost" id="skip">Skip survey</button> <button class="btn btn-green" id="btn-survey">Continue</button></div>
+      </div>
+    </section>
+    <section class="screen" id="s-debrief">
+      <h1>How the AI worked</h1>
+      <div class="card" id="debrief-body"></div>
+      <p class="muted small" id="debrief-round"></p>
+      <div class="plot-wrap"><div id="debrief-plot"></div></div>
+      <div class="legend" id="debrief-caption"></div>
+      <div class="right" style="margin-top:18px;"><button class="btn btn-green" id="btn-debrief">Finish</button></div>
+    </section>
+<section class="screen" id="s-done"><h1>Study complete</h1><p id="total"></p><p>Your choices and answers have been cleared.</p><a href="./">Back to welcome</a></section>  </div>
+  <div class="overlay" id="ov-nominate">
+    <div class="modal">
+      <h3 id="nom-title">Stop here?</h3>
+      <p id="nom-msg"></p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btn-nom-cancel">Keep going</button>
+        <button class="btn btn-amber" id="btn-nom-ok">Yes, stop</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="ov-encourage">
+    <div class="modal">
+      <h3 id="enc-title"></h3>
+      <p id="enc-msg"></p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btn-enc-alt" style="display:none;"></button>
+        <button class="btn btn-green" id="btn-enc-ok">Continue</button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay" id="ov-summary">
+    <div class="modal">
+      <div id="summary-body"></div>
+      <div class="modal-foot">
+        <button class="btn btn-green" id="btn-summary-close">Back to the round</button>
+      </div>
+    </div>
+  </div>
+<script src="config.js"></script>
+<script src="pool.js"></script>
+<script src="specs.js"></script>
+<script src="ai.js"></script>
+<script src="content.js"></script>
+<script src="backend.js"></script>
+<script src="chart.js"></script>
+<script src="demo.js"></script>
+<script src="tooltip.js"></script>
+</body></html>

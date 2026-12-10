@@ -1,0 +1,117 @@
+window.SVBackend = (function () {
+  'use strict';
+
+  var Pool = window.SVPool, Specs = window.SVSpecs, Ai = window.SVAi;
+
+  // ------------------------------------------------------------------------
+  //  LOCAL — the client computes
+  // ------------------------------------------------------------------------
+  function localBackend(o) {
+    // Closure-only. Never assigned to window, never written into the DOM.
+    var pool = Pool.buildPool(o.params.env, o.params.env.generatorSeed);
+    var specs = o.specs && o.specs.length ? o.specs
+      : Specs.buildSpecs(pool, o.params, o.specSeed || null);
+    var P = o.params;
+    var plan = null, cur = null;
+
+    function ensurePlan(code, sequence) {
+      if (!plan || plan.code !== code || plan.sequence !== sequence) {
+        plan = Specs.sessionPlan(specs, code, sequence, P);
+        plan.code = code; plan.sequence = sequence;
+      }
+      return plan;
+    }
+
+    return {
+      mode: 'local',
+      canSeeTruth: true,
+      specs: specs,
+      plan: function (code, sequence) { return ensurePlan(code, sequence).rounds; },
+
+      claimCode: function () { return Promise.resolve({ ok: true, local: true }); },
+
+      startRound: function (code, sequence, roundIndex) {
+        var r = ensurePlan(code, sequence).rounds[roundIndex - 1];
+        if (!r) return Promise.reject(new Error('no such round'));
+        var map = pool[r.spec.mapping_index];
+        cur = {
+          roundIndex: roundIndex, spec: r.spec, map: map,
+          queries: [], reveals: [], applied: {}
+        };
+        return Promise.resolve({
+          spec_id: r.spec.spec_id, block: r.block, condition: r.condition,
+          scored: r.scored, seed_shape: r.spec.seed_shape, ai_density: r.spec.ai_density,
+          ai_k: r.spec.ai_k, round_index: roundIndex, total_rounds: plan.rounds.length,
+          pre_opened: r.spec.pre_opened.map(function (p) { return { pos: p, val: map[p - 1] }; })
+        });
+      },
+
+      act: function (action, position, actionId) {
+        if (!cur) return Promise.reject(new Error('round not started'));
+        if (cur.applied[actionId] != null) return Promise.resolve({ value: cur.applied[actionId] });
+        var value;
+        if (action === 'query') {
+          var anchors = Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
+            cur.reveals.map(function (x) { return x.pos; }), cur.map);
+          value = Ai.aiAnswer(anchors, position, P.ai.answerRounding);
+          cur.queries.push({ pos: position, val: value });
+        } else {
+          value = cur.map[position - 1];
+          cur.reveals.push({ pos: position, val: value });
+        }
+        cur.applied[actionId] = value;
+        return Promise.resolve({ value: value });
+      },
+
+      // Settled by Specs.settle, the SAME function the Cloud Function runs, so
+      // the two modes cannot drift on the one thing a client must never decide.
+      nominate: function (position) {
+        if (!cur) return Promise.reject(new Error('round not started'));
+        var st = Specs.settle(P, {
+          map: cur.map, preOpened: cur.spec.pre_opened,
+          reveals: cur.reveals, queries: cur.queries, position: position
+        });
+        return Promise.resolve({
+          trueValue: st.trueValue,
+          nominatedPosition: st.position,
+          nominationType: st.nominationType,
+          stopRule: st.rule,
+          score: st.score, raw_score: st.raw_score, totalCost: st.totalCost,
+          nQueries: cur.queries.length, nReveals: cur.reveals.length
+        });
+      },
+
+      // The debrief redraws one of the participant's OWN rounds with the true
+      // prizes beside what the AI told them (§16.7). Locally that is just a
+      // lookup; the caller says which round and what happened in it.
+      debriefRound: function (code, sequence, roundIndex, revealed) {
+        var r = ensurePlan(code, sequence).rounds[roundIndex - 1];
+        if (!r) return Promise.resolve(null);
+        var map = pool[r.spec.mapping_index];
+        var anchors = Ai.anchorSet(r.spec.ai_anchors, r.spec.pre_opened,
+          (revealed || []).map(function (x) { return x.pos; }), map);
+        var curve = [];
+        for (var p = 1; p <= P.env.positions; p++) curve.push(Ai.aiAnswerRaw(anchors, p));
+        return Promise.resolve({
+          round_index: roundIndex, block: r.block, truth: map, curve: curve,
+          anchors: r.spec.ai_anchors.map(function (q) { return { pos: q, val: map[q - 1] }; }),
+          pre: r.spec.pre_opened.map(function (q) { return { pos: q, val: map[q - 1] }; })
+        });
+      },
+
+      // Testing view only, and only in local mode — the sandbox is always local.
+      peek: function () {
+        if (!cur) return null;
+        var anchors = Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
+          cur.reveals.map(function (x) { return x.pos; }), cur.map);
+        var curve = [];
+        for (var p = 1; p <= P.env.positions; p++) curve.push(Ai.aiAnswerRaw(anchors, p));
+        return {
+          truth: cur.map, curve: curve, anchors: anchors,
+          privateAnchors: cur.spec.ai_anchors.map(function (q) { return { pos: q, val: cur.map[q - 1] }; })
+        };
+      }
+    };
+  }
+  return {create: localBackend};
+})();
