@@ -83,14 +83,19 @@
     s = String(s).trim();
     // A publisher heading normally precedes punctuation or a new sentence.
     // Preserve prose such as "Abstract algebra provides..." and "Abstract concepts...".
-    var heading = /^abstract(?=$|[\s:.–—-])/i.exec(s);
-    if (heading) {
+    // Some deposits repeat the heading or encode the line break as literal text.
+    // Re-evaluate the remaining opening each time: "Abstract: Abstract algebra"
+    // has one heading. Lowercase sentence starts below were verified in the catalog.
+    var heading;
+    while ((heading = /^abstract(?=$|[\s:.–—-]|\\[rn])/i.exec(s))) {
       var rest = s.slice(heading[0].length);
-      if (!/^\s+[a-z]/.test(rest) || /^ABSTRACT\b/.test(s) ||
-          /^\s+(?:this\b|it\b|proposed\b|eLeadership\b|eBusiness\b)/.test(rest) ||
-          /^\s*[\r\n]/.test(rest)) {
-        s = rest.replace(/^\s*(?:[:.–—-]\s*)?/, '');
-      }
+      var knownStart = /^\s+(?:this\b|it\b|proposed\b|eLeadership\b|eBusiness\b|m-1 poly-t\b|enterprise system\b|k\s*-means clustering\b|gnuplot\b|a semiparametric estimator\b|z-Tree\b|if an Expert System\b|technology transfer\b)/.test(rest);
+      if (/^\s+teaser(?=Euglenoids\b)/.test(rest)) {
+        s = rest.replace(/^\s+teaser/, '');
+      } else if (!/^\s+[a-z]/.test(rest) || knownStart || /^\s*[\r\n]/.test(rest) ||
+                 /^ABSTRACT\b/.test(s) && /^\s+(?:decision[-‐‑]making|q\s)/.test(rest)) {
+        s = rest.replace(/^(?:\s|\\[rn])*(?:[:.–—-](?:\s|\\[rn])*)?/, '');
+      } else break;
     }
     // Remove everything from the acceptance sentence onwards. An abstract
     // that BEGINS with it ("This paper was accepted by Christoph Loch,

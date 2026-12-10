@@ -119,6 +119,13 @@ ok(/createRequire\(import\.meta\.url\)\('\.\.\/lit-abstract\.js'\)/.test(emit) &
 /* -------------------------------------------------------- fixed cases */
 const SAME = Symbol('unchanged');
 const CASES = [
+  ['repeated publisher headings', 'Abstract ABSTRACT: We study firms.', 'We study firms.'],
+  ['literal newline heading', 'Abstract\\n What factors matter?', 'What factors matter?'],
+  ['lowercase method', 'Abstract k -means clustering is widely used.', 'k -means clustering is widely used.'],
+  ['glued teaser heading', 'Abstract teaserEuglenoids show promise.', 'Euglenoids show promise.'],
+  ['heading before genuine opening', 'Abstract: Abstract algebra provides a hierarchy.', 'Abstract algebra provides a hierarchy.'],
+  ['uppercase adjective', 'ABSTRACT algebra provides a hierarchy.', SAME],
+  ['source note', 'Abstract not provided.', SAME],
   ['research-paper tail + funding', 'We study X. This paper was accepted by Eric So, accounting. Funding: Grant 1.', 'We study X.'],
   ['commentary tail (the three MS commentaries)', 'It concludes Y. This commentary was accepted by Christoph Loch.', 'It concludes Y.'],
   ['a closing QUESTION survives the cut', 'One test should govern any AI workflow: does it ask more of human judgment, or less? This commentary was accepted by Christoph Loch.',
