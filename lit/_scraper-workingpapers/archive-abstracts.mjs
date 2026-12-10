@@ -10,7 +10,7 @@ export async function recoverArchive(rows, identify, invert, mail) {
     for(let i=0;i<3;i++)try {
       const res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'LitAbstractBackfill/1.0 (mailto:'+mail+')'}});
       if(res.status===401||res.status===403){hosts.add(host);throw Error(String(res.status));}
-      if(res.status===429){hosts.add(host);return null;} if(res.status>=500){await delay(Math.max(1000*2**i,Math.min(60000,1000*(Number(res.headers.get('retry-after'))||0))));continue;}
+      if(res.status===429){if(host==='api.crossref.org'){await delay(Math.max(10000,Math.min(60000,1000*(Number(res.headers.get('retry-after'))||15))));continue;}hosts.add(host);return null;} if(res.status>=500){await delay(Math.max(1000*2**i,Math.min(60000,1000*(Number(res.headers.get('retry-after'))||0))));continue;}
       if(!res.ok)throw Error(String(res.status));
       return await res.json();
     }catch(e){if(i===2||hosts.has(host)){failures[host]=(failures[host]||0)+1;if(failures[host]>=5)hosts.add(host);return null;}await delay(500);}
@@ -42,7 +42,7 @@ export async function recoverArchive(rows, identify, invert, mail) {
     const oa=ids(); if(oa.length){const q=new URLSearchParams({filter:'doi:'+oa.join('|'),per_page:String(oa.length),select:'doi,title,abstract_inverted_index',mailto:mail});
       for(const m of (await get('https://api.openalex.org/works?'+q))?.results||[])set(m.doi,invert(m.abstract_inverted_index),'OpenAlex',m.title);}
     if(i%7500===0)console.log('Backfill progress',i,missing.length,batch[0].Year,stats,failures);
-    await delay(150);
+    await delay(1300);
   }
   console.log('Full archive abstract recovery',JSON.stringify({examined:missing.length,stats,failures,blockedHosts:[...hosts]}));
 }
