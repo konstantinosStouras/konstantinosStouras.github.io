@@ -9,7 +9,7 @@
 <meta name="description" content="Explore 100 hidden prizes with or without AI assistance. Try one round, browse instructions or experience the full study.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232780e3'/%3E%3Cpolyline points='4,22 12,10 18,18 24,6 28,14' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="reader.css?v=all-rounds"></head>
+<link rel="stylesheet" href="reader.css?v=private-points"></head>
 <body>
 <header class="reader">
 <div class="top"><a href="./">← Back to welcome</a><span>Demo · Nothing is saved</span></div>
@@ -20,6 +20,11 @@
 <label>Initial prize layout<select id="shape"><option value="OPEN">None open</option><option value="FRONTIER" selected>Pre-opened — frontier</option><option value="BALANCED">Pre-opened — balanced</option><option value="GAP">Pre-opened — gap</option></select></label>
 <label>Round<select id="round"></select></label>
 <button id="restart">Restart round</button><button id="rules">Instructions</button>
+</div>
+<div id="private-view" hidden>
+  <label><input id="show-private" type="checkbox" autocomplete="off" aria-describedby="private-note"> Show the AI’s private data</label>
+  <span id="private-note"><strong>For illustration only.</strong> Study participants did not see which prizes the AI knew privately during the search.</span>
+  <div id="private-values" role="status" hidden></div>
 </div>
 <div class="choice-note" id="touch-note" role="status" hidden></div>
 <div class="options" id="reading" hidden>
@@ -209,9 +214,9 @@
 <script src="pool.js"></script>
 <script src="specs.js"></script>
 <script src="ai.js"></script>
-<script src="content.js?v=all-rounds"></script>
-<script src="backend.js?v=all-rounds"></script>
-<script src="chart.js"></script>
-<script src="demo.js?v=all-rounds"></script>
+<script src="content.js?v=private-points"></script>
+<script src="backend.js?v=private-points"></script>
+<script src="chart.js?v=private-points"></script>
+<script src="demo.js?v=private-points"></script>
 <script src="tooltip.js"></script>
 </body></html>

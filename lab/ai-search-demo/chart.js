@@ -110,6 +110,30 @@ window.SVChart = (function () {
           '" text-anchor="middle">' + st.selected + '</text>');
       }
 
+      // A ring stays visible around an overlapping public clue or paid reveal.
+      var publicMarks = (st.preOpened || []).concat(st.revealed || [], st.asked || []);
+      var protectedAreas = publicMarks.concat(st.privatePoints || []).map(function(p) {
+        return { x:xOf(p.pos), y:yOf(p.val) };
+      });
+      publicMarks.forEach(function(p) { protectedAreas.push({x:xOf(p.pos),y:yOf(p.val)-14}); });
+      (st.privatePoints || []).forEach(function (point) {
+        var x = xOf(point.pos), y = yOf(point.val);
+        parts.push('<circle class="private-point" cx="' + x + '" cy="' + y + '" r="8.5"><title>AI private data: ' +
+          point.val + ' points at position ' + point.pos + '</title></circle>');
+        var occupied = publicMarks.some(function (p) { return p.pos === point.pos && p.val === point.val; });
+        if (!occupied) {
+          var labelY = [y+22, y-14].find(function(candidate) {
+            return candidate>=14 && candidate<=PAD_T+PH && !protectedAreas.some(function(area) {
+              return Math.abs(area.x-x)<18 && Math.abs(area.y-(candidate-4))<15;
+            });
+          });
+          // The exact values are also in the key above the plot.
+          if(labelY==null)return;
+          protectedAreas.push({x:x,y:labelY-4});
+          parts.push('<text class="private-value" x="' + x + '" y="' + labelY + '" text-anchor="middle">' + point.val + '</text>');
+        }
+      });
+
       // ---- asked: open diamonds at the AI's STATED value --------------------
       var asked = st.asked || [];
       for (i = 0; i < asked.length; i++) {

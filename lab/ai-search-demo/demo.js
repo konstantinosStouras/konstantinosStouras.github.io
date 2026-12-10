@@ -418,6 +418,25 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     $('pos-input').value = p;
     renderRound();
   }
+  function togglePrivatePoints() {
+    const enabled=mode==='task' && S.phase==='round' && currentRound().condition==='AI_ON' && $('show-private').checked;
+    const values=$('private-values');
+    values.replaceChildren();
+    values.hidden=!enabled;
+    privatePoints=enabled ? B.peek().privateAnchors.slice().sort((a,b)=>a.pos-b.pos) : [];
+    if(enabled){
+      const label=document.createElement('strong');
+      label.textContent='Position → prize';
+      values.append(label);
+      privatePoints.forEach(({pos,val})=>{
+        const item=document.createElement('span');
+        item.textContent=pos+' → '+val;
+        values.append(item);
+      });
+    }
+    renderRound();
+  }
+  let privatePoints=[];
   function renderLegend(aiOn) {
     var el = $('legend');
     if (!el) return;
@@ -431,6 +450,9 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     if (aiOn && askedPairs().length) {
       html += '<span class="lg"><i class="sw ask"></i> the AI’s answer (may be wrong)</span>';
     }
+    if(aiOn && privatePoints.length){
+      html += '<span class="lg"><i class="sw private"></i> known privately by the AI at the start</span>';
+    }
     el.innerHTML = html;
     el.style.display = html ? '' : 'none';
   }
@@ -442,6 +464,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
       preOpened: preOpenedPairs(),
       revealed: revealedPairs(),
       asked: aiOn ? askedPairs() : [],
+      privatePoints: aiOn ? privatePoints : [],
     });
     var qCost = S.round.queries.length * P.costs.queryCost;
     var rCost = S.round.reveals.length * P.costs.revealCost;
@@ -1192,6 +1215,16 @@ function updateReader(id){
     const idx=S.phase==='instructions'?S.instrIdx:S.phase==='aiinstructions'?S.aiInstrIdx:0;
     $('section').value=sections.findIndex(([p,i])=>p===S.phase && i===idx);
   }
+  if(mode==='task'){
+    const available=id==='s-round' && currentRound().condition==='AI_ON';
+    $('private-view').hidden=!available;
+    if(!available){
+      privatePoints=[];
+      $('show-private').checked=false;
+      $('private-values').replaceChildren();
+      $('private-values').hidden=true;
+    }
+  }
   if(mode==='task' && id==='s-round'){
     $('round-label').textContent=$('round').selectedOptions[0].textContent;
     $('side-round-n').textContent='Round '+(S.roundPtr+1)+' of '+PLAN.rounds.length;
@@ -1215,6 +1248,7 @@ document.documentElement.style.setProperty('--cost-query',P.ui.costColorQuery);
 if(mode==='task'){
   $('page-title').textContent='Try a search task';
   $('task').hidden=false;
+  $('show-private').onchange=togglePrivatePoints;
   setupChoices();
   buildRoundMenu();
   $('treatment').onchange=$('shape').onchange=jumpToSetting;
