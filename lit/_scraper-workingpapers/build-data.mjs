@@ -716,6 +716,10 @@ async function main() {
   const collapsed = collapseWpDuplicates(byKey);
   if (collapsed) console.log(`collapsed ${collapsed} duplicate posting(s) of already-archived working papers`);
 
+  if (!MOCK && process.env.WP_FULL_ABSTRACTS === '1') {
+    const {recoverArchive}=await import('./archive-abstracts.mjs');
+    await recoverArchive(byKey.values(),sourceVersionDOI,invertAbstract,MAILTO);
+  }
   if (!MOCK) {
     const attempts = await loadJson(join(DATA_DIR, '_abstract-attempts.json'), {});
     const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0,10);
@@ -756,6 +760,7 @@ async function main() {
   const bySource = {};
   for (const key of Object.keys(WP_SOURCES)) bySource[key] = [];
   for (const r of byKey.values()) if (bySource[r.JKey]) bySource[r.JKey].push(r);
+  for (const [source,rows] of Object.entries(bySource)) console.log('Abstract coverage',source,JSON.stringify({total:rows.length,missing:rows.filter(r=>!String(r.Abstract||'').trim()).length}));
   for (const key of Object.keys(bySource)) {
     bySource[key].sort((a, b) => (parseInt(b.Year, 10) || 0) - (parseInt(a.Year, 10) || 0) ||
       (a.Title < b.Title ? -1 : a.Title > b.Title ? 1 : 0));
