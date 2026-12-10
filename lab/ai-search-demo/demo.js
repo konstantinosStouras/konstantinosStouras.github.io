@@ -278,11 +278,9 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
   function preOpenedPairs() { return (S.round && S.round.preOpened) || []; }
   function revealedPairs() { return S.round.reveals.map(function (x) { return { pos: x.pos, val: x.val }; }); }
   function knownPairs() { return preOpenedPairs().concat(revealedPairs()).sort(function (a, b) { return a.pos - b.pos; }); }
-  // Keep the spending ledger shared, but show answers from the selected AI only.
+  // A treatment switch replaces the displayed estimates, never the paid history.
   function modelQueries() {
-    return mode === 'task'
-      ? S.round.queries.filter(q => q.density === currentRound().ai_density)
-      : S.round.queries;
+    return S.round.displayAnswers || S.round.queries;
   }
   function askedPairs() {
     var byPos = {};
@@ -570,8 +568,11 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
         var value = res.value;
         S.round.lastActionAt = Date.now();
         hideNudge();
-        if (action === 'query') S.round.queries.push({ pos: pos, val: value, density: currentRound().ai_density });
-        else S.round.reveals.push({ pos: pos, val: value });
+        if (action === 'query') {
+          const answer = { pos: pos, val: value };
+          S.round.queries.push(answer);
+          if (S.round.displayAnswers) S.round.displayAnswers.push(answer);
+        } else S.round.reveals.push({ pos: pos, val: value });
         S.round.decisionIdx++;
 
         done();
@@ -1178,6 +1179,8 @@ function play(event){
   if (event?.target === $('treatment') && $('keep-progress').checked &&
       S.phase === 'round' && S.round?.open) {
     Object.assign(currentRound(), B.switchTreatment(choose('treatment')));
+    S.round.displayAnswers = B.comparisonAnswers();
+    S.round.freeAnswers = S.round.displayAnswers.slice();
     buildRoundUI();
     updateReader('s-round');
     togglePrivatePoints();
@@ -1218,6 +1221,21 @@ function updateReader(id){
   }
   if(mode==='task'){
     $('compare-view').hidden=id!=='s-round';
+    const summary = $('free-answers');
+    const estimates = id === 's-round' && S.round.freeAnswers;
+    summary.hidden = !estimates?.length;
+    summary.replaceChildren();
+    if (estimates?.length) {
+      const label = document.createElement('strong');
+      label.textContent = (choose('treatment') === 'DENSE' ? 'Dense' : 'Sparse') +
+        ' AI estimates when you switched · No extra cost · Position → estimate';
+      summary.append(label);
+      for (const {pos, val} of estimates) {
+        const item = document.createElement('span');
+        item.textContent = pos + ' → ' + val;
+        summary.append(item);
+      }
+    }
     const available=id==='s-round' && currentRound().condition==='AI_ON';
     $('private-view').hidden=!available;
     if(!available){

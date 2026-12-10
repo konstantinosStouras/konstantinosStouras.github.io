@@ -39,6 +39,11 @@ window.SVBackend = (function () {
       };
     }
 
+    function currentAnchors() {
+      return Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
+        cur.reveals.map(x => x.pos), cur.map);
+    }
+
     return {
       mode: 'local',
       canSeeTruth: true,
@@ -73,13 +78,23 @@ window.SVBackend = (function () {
         return {condition: next.condition, ai_density: treatment, ai_k: cur.spec.ai_k};
       },
 
+      // Only paid questions enter the ledger. Recompute each distinct estimate
+      // against the new model and all prizes open at the time of the switch.
+      comparisonAnswers: function () {
+        if (!cur.spec.ai_k || !cur.queries.length) return [];
+        const anchors = currentAnchors();
+        const positions = new Set(cur.queries.map(q => q.pos));
+        return Array.from(positions, pos => ({
+          pos, val: Ai.aiAnswer(anchors, pos, P.ai.answerRounding)
+        })).sort((a, b) => a.pos - b.pos);
+      },
+
       act: function (action, position, actionId) {
         if (!cur) return Promise.reject(new Error('round not started'));
         if (cur.applied[actionId] != null) return Promise.resolve({ value: cur.applied[actionId] });
         var value;
         if (action === 'query') {
-          var anchors = Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
-            cur.reveals.map(function (x) { return x.pos; }), cur.map);
+          var anchors = currentAnchors();
           value = Ai.aiAnswer(anchors, position, P.ai.answerRounding);
           cur.queries.push({ pos: position, val: value });
         } else {
@@ -130,8 +145,7 @@ window.SVBackend = (function () {
       // Testing view only, and only in local mode — the sandbox is always local.
       peek: function () {
         if (!cur) return null;
-        var anchors = Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
-          cur.reveals.map(function (x) { return x.pos; }), cur.map);
+        var anchors = currentAnchors();
         var curve = [];
         for (var p = 1; p <= P.env.positions; p++) curve.push(Ai.aiAnswerRaw(anchors, p));
         return {
