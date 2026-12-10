@@ -10,11 +10,11 @@ export async function recoverArchive(rows, identify, invert, mail) {
     for(let i=0;i<3;i++)try {
       const res=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'LitAbstractBackfill/1.0 (mailto:'+mail+')'}});
       if(res.status===401||res.status===403){hosts.add(host);throw Error(String(res.status));}
-      if(res.status===429||res.status>=500){await delay(Math.max(1000*2**i,Math.min(60000,1000*(Number(res.headers.get('retry-after'))||0))));continue;}
+      if(res.status===429){hosts.add(host);return null;} if(res.status>=500){await delay(Math.max(1000*2**i,Math.min(60000,1000*(Number(res.headers.get('retry-after'))||0))));continue;}
       if(!res.ok)throw Error(String(res.status));
       return await res.json();
-    }catch(e){if(i===2||hosts.has(host)){failures[host]=(failures[host]||0)+1;return null;}await delay(500);}
-    failures[host]=(failures[host]||0)+1;return null;
+    }catch(e){if(i===2||hosts.has(host)){failures[host]=(failures[host]||0)+1;if(failures[host]>=5)hosts.add(host);return null;}await delay(500);}
+    failures[host]=(failures[host]||0)+1;if(failures[host]>=5)hosts.add(host);return null;
   }
   for(let i=0;i<missing.length;i+=75){
     const batch=missing.slice(i,i+75), map=new Map();
