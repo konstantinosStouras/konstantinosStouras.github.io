@@ -278,9 +278,15 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
   function preOpenedPairs() { return (S.round && S.round.preOpened) || []; }
   function revealedPairs() { return S.round.reveals.map(function (x) { return { pos: x.pos, val: x.val }; }); }
   function knownPairs() { return preOpenedPairs().concat(revealedPairs()).sort(function (a, b) { return a.pos - b.pos; }); }
+  // Keep the spending ledger shared, but show answers from the selected AI only.
+  function modelQueries() {
+    return mode === 'task'
+      ? S.round.queries.filter(q => q.density === currentRound().ai_density)
+      : S.round.queries;
+  }
   function askedPairs() {
     var byPos = {};
-    S.round.queries.forEach(function (q) { byPos[q.pos] = q.val; });
+    modelQueries().forEach(function (q) { byPos[q.pos] = q.val; });
     return Object.keys(byPos).map(function (p) { return { pos: +p, val: byPos[p] }; })
       .sort(function (a, b) { return a.pos - b.pos; });
   }
@@ -291,8 +297,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     return false;
   }
   function wasQueried(p) {
-    for (var i = 0; i < S.round.queries.length; i++) if (S.round.queries[i].pos === p) return true;
-    return false;
+    return modelQueries().some(q => q.pos === p);
   }
   function bestTrueKnown() {
     var k = knownPairs(), b = null;
@@ -480,7 +485,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     $('sb-reveal-n').textContent = plural(S.round.reveals.length, 'position') + ' revealed';
     $('sb-ai').textContent = qCost;
     $('sb-ai-n').textContent = plural(S.round.queries.length, 'question') + ' asked';
-    $('sb-ai-wrap').style.display = aiOn ? '' : 'none';
+    $('sb-ai-wrap').style.display = aiOn || qCost ? '' : 'none';
     var sbNet = $('sb-net');
     if (bestFoundRule()) {
       var revenue = best ? best.val : 0;
@@ -565,7 +570,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
         var value = res.value;
         S.round.lastActionAt = Date.now();
         hideNudge();
-        if (action === 'query') S.round.queries.push({ pos: pos, val: value });
+        if (action === 'query') S.round.queries.push({ pos: pos, val: value, density: currentRound().ai_density });
         else S.round.reveals.push({ pos: pos, val: value });
         S.round.decisionIdx++;
 
@@ -672,7 +677,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     S.phase = 'interstitial';
     var r = PLAN.rounds[S.roundPtr];
     var askedAt = null;
-    (S.round && S.round.queries ? S.round.queries : []).forEach(function (q) { if (q.pos === result.nominated_position) askedAt = q.val; });
+    modelQueries().forEach(function (q) { if (q.pos === result.nominated_position) askedAt = q.val; });
     var plotHost = $('inter-plot');
     plotHost.innerHTML = '';
     var ic = window.SVChart.create(plotHost, { positions: P.env.positions });
@@ -706,7 +711,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
       '<span class="lg-v">+' + result.nominated_true_value + '</span></div>');
     led.push('<div class="lg minus"><span>Cost of revealing &mdash; ' + result.n_reveals + ' \u00d7 ' +
       P.costs.revealCost + '</span><span class="lg-v">' + (rC ? '\u2212' + rC : '0') + '</span></div>');
-    if (r && r.condition === 'AI_ON') {
+    if (qC || (r && r.condition === 'AI_ON')) {
       led.push('<div class="lg minus"><span>Cost of asking the AI &mdash; ' + result.n_queries + ' \u00d7 ' +
         P.costs.queryCost + '</span><span class="lg-v">' + (qC ? '\u2212' + qC : '0') + '</span></div>');
     }
@@ -1170,6 +1175,14 @@ function play(event){
   clearNudges();
   hideNudge();
   document.querySelectorAll('.overlay').forEach(el=>el.classList.remove('show'));
+  if (event?.target === $('treatment') && $('keep-progress').checked &&
+      S.phase === 'round' && S.round?.open) {
+    Object.assign(currentRound(), B.switchTreatment(choose('treatment')));
+    buildRoundUI();
+    updateReader('s-round');
+    togglePrivatePoints();
+    return;
+  }
   newPlan();
   S.keepPrivate=event?.type==='change' && event.target!==$('round') && $('show-private').checked;
   S.roundPtr=Number(choose('round'));
@@ -1204,6 +1217,7 @@ function updateReader(id){
     $('section').value=sections.findIndex(([p,i])=>p===S.phase && i===idx);
   }
   if(mode==='task'){
+    $('compare-view').hidden=id!=='s-round';
     const available=id==='s-round' && currentRound().condition==='AI_ON';
     $('private-view').hidden=!available;
     if(!available){

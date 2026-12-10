@@ -64,6 +64,15 @@ window.SVBackend = (function () {
         });
       },
 
+      // Only replace the model. The same reveal history trains it and the
+      // complete action history still determines the final score.
+      switchTreatment: function (treatment) {
+        const base = plan.rounds[cur.roundIndex - 1];
+        const next = quickRound(base, {shape: cur.spec.seed_shape, treatment});
+        cur.spec = next.spec;
+        return {condition: next.condition, ai_density: treatment, ai_k: cur.spec.ai_k};
+      },
+
       act: function (action, position, actionId) {
         if (!cur) return Promise.reject(new Error('round not started'));
         if (cur.applied[actionId] != null) return Promise.resolve({ value: cur.applied[actionId] });
