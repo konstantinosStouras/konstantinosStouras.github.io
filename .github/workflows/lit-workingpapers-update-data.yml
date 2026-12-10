@@ -89,6 +89,7 @@ jobs:
         env:
           WP_MAILTO: kstouras+litwp@gmail.com
           WP_MAX_AUTHORS: ${{ inputs.full_abstracts && '0' || '250' }}
+          NODE_OPTIONS: '--max-old-space-size=7000'
           WP_FULL_ABSTRACTS: ${{ inputs.full_abstracts && '1' || '0' }}
           WP_BUDGET_MS: '900000'   # 15-min ceiling
           WP_PACE_MS: '1500'
