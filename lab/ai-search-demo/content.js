@@ -14,7 +14,7 @@ window.SVContent = {
     {
       "id": "i3",
       "title": "Revealing costs points",
-      "body": "You can **reveal** any position to see its true prize. Each reveal costs **{revealCost} points**.\n\nA position you have revealed stays visible for the rest of the round, and you cannot pay to reveal it twice.\n\nYou may reveal up to {revealCap} positions in a round, though far fewer is usually sensible."
+      "body": "You can **reveal** any hidden position to see its true prize. Each reveal costs **{revealCost} points**.\n\nA position you have revealed stays visible for the rest of the round, and you cannot pay to reveal it twice.\n\nYou may reveal up to {revealCap} positions in a round, though far fewer is usually sensible."
     },
     {
       "id": "i4",
@@ -24,7 +24,7 @@ window.SVContent = {
     {
       "id": "i5",
       "title": "Rounds are independent",
-      "body": "There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. Those are shown to you at the start.\n\nA reminder of the rules appears above the chart in every round."
+      "body": "There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. These are clues only. They do not count towards your score.\n\nA reminder of the rules appears above the chart in every round."
     }
   ],
   "AI_INSTRUCTIONS": [
@@ -85,7 +85,7 @@ window.SVContent = {
       "id": "q_cost",
       "prompt": "In one round you reveal three positions and then stop. The best of the three holds 60 points. What is your score for that round?",
       "options": [
-        "The prize where I stopped, minus the 3 × {revealCost} points I spent",
+        "The best prize I revealed, minus the 3 × {revealCost} points I spent",
         "The prize where I stopped, with nothing deducted",
         "The best prize I revealed, minus {revealCost} points",
         "The three prizes added together, minus the 3 × {revealCost} points I spent"

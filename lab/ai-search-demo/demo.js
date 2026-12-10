@@ -34,10 +34,10 @@ const LATENCY_MS=320;
       .replace(/\{scored\}/g, P.rounds.scoredPerBlock)
       .replace(/\{warmup\}/g, P.rounds.warmupPerBlock)
       .replace(/\{scoreRule\}/g, bestFoundRule()
-        ? 'Your score for the round is the best prize you have found, minus everything you spent that round.'
+        ? 'Your score for the round is the best prize you have revealed, minus everything you spent that round.'
         : 'Your score for the round is the true prize at the position you nominate, minus everything you spent that round.')
       .replace(/\{scoreRuleNote\}/g, bestFoundRule()
-        ? 'Only prizes you have actually seen count \u2014 the ones open at the start and the ones you revealed. ' +
+        ? 'You start at 0. Only prizes you reveal count. Pre-opened prizes are clues. ' +
           'Stopping never opens anything new, so a position you never revealed cannot be taken, however promising it looks.'
         : 'You may nominate any position \u2014 one you revealed, or one you never touched. The true prize there is ' +
           'what counts, whatever you believed about it.')
@@ -48,7 +48,7 @@ const LATENCY_MS=320;
   }
   function bestFoundRule() { return !(P && P.costs && P.costs.stopRule === 'nominate'); }
   function bestKnown() {
-    var known = preOpenedPairs().concat(revealedPairs()), best = null;
+    var known = revealedPairs(), best = null;
     known.forEach(function (x) { if (best == null || x.val > best.val) best = x; });
     return best;
   }
@@ -101,7 +101,7 @@ function goto(phase){ S.phase=phase; route(); }
       li.push('Every answer looks and arrives the same way, whether it was known or guessed.');
     }
     li.push(bestFoundRule()
-      ? '<b>Stopping</b> is free and opens nothing new. Your score is the <b>best prize you have found, minus ' +
+      ? '<b>Stopping</b> is free and opens nothing new. Your score is the <b>best prize you have revealed, minus ' +
         'everything you spent</b> that round — which can be negative.'
       : '<b>Stopping</b> is free. Your score is the <b>true prize where you stop, minus everything you spent</b> ' +
         'that round — which can be negative.');
@@ -332,8 +332,9 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
       out.push('<b>Revealing</b> a position costs <b>' + P.costs.revealCost +
         ' points</b> and shows its true prize.');
     }
+    if (preOpenedPairs().length) out.push('Pre-opened prizes are clues and do not count towards your score.');
     out.push('<b>Stopping</b> is free: you score the ' + (bestFoundRule()
-      ? '<b>best prize you have found</b>' : '<b>true prize where you stop</b>') +
+      ? '<b>best prize you have revealed</b>' : '<b>true prize where you stop</b>') +
       ', minus everything you spent.');
     el.innerHTML = '<b>Remember</b>: ' + out.join(' ');
   }
@@ -423,7 +424,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     if (!el) return;
     var html = '';
     if (preOpenedPairs().length) {
-      html += '<span class="lg"><i class="sw pre"></i> open at the start (true prize)</span>';
+      html += '<span class="lg"><i class="sw pre"></i> open at the start (clue only)</span>';
     }
     if (revealedPairs().length) {
       html += '<span class="lg"><i class="sw rev"></i> you revealed (true prize)</span>';
@@ -446,11 +447,10 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     var qCost = S.round.queries.length * P.costs.queryCost;
     var rCost = S.round.reveals.length * P.costs.revealCost;
     var knownPairs = preOpenedPairs().concat(revealedPairs());
-    var best = null;
-    knownPairs.forEach(function (x) { if (best == null || x.val > best.val) best = x; });
+    var best = bestKnown();
     $('sb-best').innerHTML = best
       ? best.val + '<span class="sub">at position ' + best.pos + '</span>'
-      : '—';
+      : '0';
     $('sb-reveal').textContent = rCost;
     $('sb-reveal-n').textContent = plural(S.round.reveals.length, 'position') + ' revealed';
     $('sb-ai').textContent = qCost;
@@ -458,14 +458,10 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     $('sb-ai-wrap').style.display = aiOn ? '' : 'none';
     var sbNet = $('sb-net');
     if (bestFoundRule()) {
-      if (best) {
-        var netB = best.val - (qCost + rCost);
-        sbNet.innerHTML = netB + '<span class="sub">' + best.val + ' − ' + (qCost + rCost) + ' spent</span>';
-        sbNet.parentNode.classList.toggle('neg', netB < 0);
-      } else {
-        sbNet.innerHTML = '—<span class="sub">reveal a position to start</span>';
-        sbNet.parentNode.classList.remove('neg');
-      }
+      var revenue = best ? best.val : 0;
+      var netB = revenue - qCost - rCost;
+      sbNet.innerHTML = netB + '<span class="sub">' + revenue + ' − ' + (qCost + rCost) + ' spent</span>';
+      sbNet.parentNode.classList.toggle('neg', netB < 0);
     } else {
       var selVal = null;
       knownPairs.forEach(function (x) { if (x.pos === sel) selVal = x.val; });
@@ -480,7 +476,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     }
     var revealedHere = isRevealed(sel);
     $('btn-reveal').disabled = busy || revealedHere || S.round.reveals.length >= P.costs.revealCap;
-    $('btn-reveal').title = revealedHere ? 'This position is already open — you cannot pay for it twice.' : '';
+    $('btn-reveal').title = revealedHere ? 'This position is already open. Choose a hidden position to reveal.' : '';
     if ($('btn-ask')) {
       $('btn-ask').disabled = busy
         || (!P.ai.allowRequery && wasQueried(sel))
@@ -501,7 +497,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     }
     if ($('stop-note')) {
       $('stop-note').textContent = bestFoundRule()
-        ? 'Ends the round and takes the best prize you have found, minus what you spent. It never opens a new position.'
+        ? 'Ends the round and takes the best prize you have revealed, minus what you spent. It never opens a new position.'
         : 'Ends the round on the selected position. Your score is the true prize there, minus what you spent.';
     }
     var capMsg = '';
@@ -833,7 +829,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
         'at some positions and guesses everywhere else &mdash; you are not told which, or how many. ' +
         'Everything you reveal is added to what it knows.</li>' : '') +
       (bestFoundRule()
-        ? '<li>Stopping ends the round and takes the <b>best prize you have found</b> \u2014 minus everything ' +
+        ? '<li>Stopping ends the round and takes the <b>best prize you have revealed</b> \u2014 minus everything ' +
           'you spent this round. It never opens a new position.</li>'
         : '<li>Your score is the <b>true prize at the position you stop on</b>, minus everything you spent this round.</li>') +
       '<li>Prizes are drawn afresh every round.</li>' +
@@ -992,6 +988,95 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
       if (e.key === 'ArrowLeft') { setSel(sel - 1, 'arrow'); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { setSel(sel + 1, 'arrow'); e.preventDefault(); }
     });
+// Native option popups do not consistently expose hover events. Keep the
+// original select as the value source and progressively enhance the two menus.
+function explainChoices(id, descriptions) {
+  const select=$(id), label=select.parentElement;
+  const box=document.createElement('div');
+  box.className='choice';
+  box.innerHTML='<span id="'+id+'-label"></span>'+
+    '<button type="button" class="choice-toggle" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+id+'-list" aria-labelledby="'+id+'-label '+id+'-value"><span id="'+id+'-value"></span></button>'+
+    '<div class="choice-popup" hidden><div role="listbox" tabindex="-1" id="'+id+'-list" aria-labelledby="'+id+'-label"></div>'+
+    '<div class="choice-note" role="status" id="'+id+'-help"></div></div>';
+  label.after(box);
+  label.hidden=true;
+  $(id+'-label').textContent=label.firstChild.textContent;
+  const toggle=box.querySelector('button'), panel=box.querySelector('.choice-popup');
+  const list=$(id+'-list'), help=$(id+'-help'), value=$(id+'-value');
+  value.textContent=select.selectedOptions[0].textContent;
+  let active=select.selectedIndex;
+  const rows=Array.from(select.options,(o,i)=>{
+    const row=document.createElement('div');
+    row.id=id+'-opt-'+i;
+    row.setAttribute('role','option');
+    row.setAttribute('aria-selected',String(o.selected));
+    row.setAttribute('aria-description',descriptions[o.value]);
+    row.textContent=o.textContent;
+    row.onpointerenter=()=>preview(i);
+    row.onclick=()=>commit(i);
+    list.append(row);
+    return row;
+  });
+  function preview(i){
+    active=(i+rows.length)%rows.length;
+    rows.forEach((row,n)=>row.classList.toggle('highlight',n===active));
+    list.setAttribute('aria-activedescendant',rows[active].id);
+    help.textContent=descriptions[select.options[active].value];
+  }
+  function close(restore){
+    panel.hidden=true;
+    toggle.setAttribute('aria-expanded','false');
+    if(restore)toggle.focus({preventScroll:true});
+  }
+  function open(){
+    panel.hidden=false;
+    toggle.setAttribute('aria-expanded','true');
+    preview(select.selectedIndex);
+    list.focus({preventScroll:true});
+    if(panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'});
+  }
+  function commit(i){
+    const changed=i!==select.selectedIndex;
+    select.selectedIndex=i;
+    value.textContent=select.options[i].textContent;
+    rows.forEach((row,n)=>row.setAttribute('aria-selected',String(i===n)));
+    close(true);
+    if(changed)select.dispatchEvent(new Event('change'));
+    if(matchMedia('(hover: none)').matches){
+      $('touch-note').hidden=false;
+      $('touch-note').textContent=value.textContent+' — '+descriptions[select.value];
+    }
+  }
+  toggle.onclick=()=>panel.hidden?open():close(true);
+  box.addEventListener('keydown',e=>{
+    if(e.key==='Tab'){close(false);return;}
+    if(!['ArrowDown','ArrowUp','Home','End','Escape','Enter',' '].includes(e.key))return;
+    if(panel.hidden && ['Enter',' ','Escape'].includes(e.key))return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(panel.hidden){open();return;}
+    if(e.key==='Escape')close(true);
+    else if(e.key==='Enter'||e.key===' ')commit(active);
+    else preview(e.key==='Home'?0:e.key==='End'?rows.length-1:active+(e.key==='ArrowDown'?1:-1));
+  });
+  document.addEventListener('pointerdown',e=>{if(!box.contains(e.target))close(false);});
+  document.addEventListener('focusin',e=>{if(!box.contains(e.target))close(false);});
+}
+function setupChoices(){
+  const aiText=k=>'The AI starts with '+k+' private prizes plus any open prizes. It learns from each reveal. Asking costs 2 points and gives an estimate that may be wrong.';
+  explainChoices('treatment',{
+    OFF:'Search on your own. Each reveal costs 4 points and shows the true prize. Keep the best prize you reveal, minus your costs.',
+    SPARSE:aiText(P.ai.sparseK),
+    DENSE:aiText(P.ai.denseK)
+  });
+  explainChoices('shape',{
+    OPEN:'All 100 prizes are hidden. Choose where to make your first reveal.',
+    FRONTIER:'Four prizes are shown as clues near the middle. Most unexplored positions lie beyond the outermost open prizes.',
+    BALANCED:'Three prizes are shown as clues, one near each end and one near the middle. You can search between them or explore beyond them.',
+    GAP:'Three prizes are shown as clues, with two very close to the ends. Almost all unexplored positions lie in the two wide gaps between them.'
+  });
+}
+
 const mode = location.hash === '#task' ? 'task' : location.hash === '#instructions' ? 'instructions' : 'study';
 window.addEventListener('hashchange',()=>location.reload());
 window.addEventListener('pageshow',e=>{ if(e.persisted) location.reload(); });
@@ -1038,19 +1123,12 @@ function browse(){
   S.instrIdx=S.aiInstrIdx=index;
   goto(phase);
 }
-function populateRounds(){
-  const density=choose('treatment'), shape=choose('shape'), previous=choose('round');
-  $('round').replaceChildren();
-  B.specs.filter(s=>s.seed_shape===shape && (density==='OFF'||s.ai_density===density)).forEach(s=>{
-    const n=s.spec_id.split('-')[1].replace('W','Practice ');
-    option('round','Part '+s.block+' · '+n,s.spec_id);
-  });
-  if([...$('round').options].some(o=>o.value===previous)) $('round').value=previous;
-  play();
-}
 function play(){
   clearTimeout(flashAnswer._t); $('answer-flash').className='answer-flash';
-  const spec=B.specs.find(s=>s.spec_id===choose('round'));
+  // Use a single scored example for each setting. Without AI and sparse AI
+  // share the same prizes so a reader can compare the two directly.
+  const density=choose('treatment')==='DENSE'?'DENSE':'SPARSE';
+  const spec=B.specs.find(s=>s.scored && s.seed_shape===choose('shape') && s.ai_density===density);
   if(!spec)return;
   clearNudges();
   hideNudge();
@@ -1087,17 +1165,14 @@ function updateReader(id){
   if(mode==='task' && id==='s-round'){
     $('round-label').textContent=currentRound().scored?'Search for prizes':'Practice round';
     $('side-round-n').textContent='Single round';
+    $('side-round-n').parentElement.removeAttribute('title');
     $('side-round-left').textContent='';
     $('rules').disabled=false;
   }
   if(mode==='task' && id==='s-interstitial'){
     $('rules').disabled=true;
-    $('btn-continue').textContent='Try another round';
-    $('btn-continue').onclick=()=>{
-      const sel=$('round');
-      sel.selectedIndex=(sel.selectedIndex+1)%sel.length;
-      play();
-    };
+    $('btn-continue').textContent='Replay round';
+    $('btn-continue').onclick=play;
   }
 }
 $('skip').onclick=()=>goto('debrief');
@@ -1106,10 +1181,11 @@ document.documentElement.style.setProperty('--cost-query',P.ui.costColorQuery);
 if(mode==='task'){
   $('page-title').textContent='Try a search task';
   $('task').hidden=false;
-  $('treatment').onchange=$('shape').onchange=populateRounds;
-  $('round').onchange=$('restart').onclick=play;
+  setupChoices();
+  $('treatment').onchange=$('shape').onchange=play;
+  $('restart').onclick=play;
   $('rules').onclick=openSummary;
-  populateRounds();
+  play();
 }else if(mode==='instructions'){
   $('page-title').textContent='Read instructions';
   $('reading').hidden=false;

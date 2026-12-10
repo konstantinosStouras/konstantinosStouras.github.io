@@ -9,7 +9,7 @@
 <meta name="description" content="Explore 100 hidden prizes with or without AI assistance. Try one round, browse instructions or experience the full study.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232780e3'/%3E%3Cpolyline points='4,22 12,10 18,18 24,6 28,14' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="reader.css"></head>
+<link rel="stylesheet" href="reader.css?v=choices"></head>
 <body>
 <header class="reader">
 <div class="top"><a href="./">← Back to welcome</a><span>Demo · Nothing is saved</span></div>
@@ -17,10 +17,10 @@
 <h1 id="page-title"></h1>
 <div class="options" id="task" hidden>
 <label>Treatment<select id="treatment"><option value="OFF">Without AI</option><option value="SPARSE" selected>With AI — sparse</option><option value="DENSE">With AI — dense</option></select></label>
-<label>Starting positions<select id="shape"><option value="OPEN">None open</option><option value="FRONTIER" selected>Pre-opened — frontier</option><option value="BALANCED">Pre-opened — balanced</option><option value="GAP">Pre-opened — gap</option></select></label>
-<label>Round<select id="round"></select></label>
+<label>Initial prize layout<select id="shape"><option value="OPEN">None open</option><option value="FRONTIER" selected>Pre-opened — frontier</option><option value="BALANCED">Pre-opened — balanced</option><option value="GAP">Pre-opened — gap</option></select></label>
 <button id="restart">Restart round</button><button id="rules">Instructions</button>
 </div>
+<div class="choice-note" id="touch-note" role="status" hidden></div>
 <div class="options" id="reading" hidden>
 <label>Study order<select id="sequence"><option value="A">Without AI first</option><option value="B">With AI first</option></select></label>
 <label>Instruction section<select id="section"></select></label>
@@ -110,8 +110,8 @@
       <div class="round-grid">
         <aside class="side-col">
           <div class="score-band" id="score-band">
-            <div class="sb net"><span class="sb-l">Net value if you stop right now</span><span class="sb-v" id="sb-net">&mdash;</span></div>
-            <div class="sb"><span class="sb-l">Best prize found</span><span class="sb-v" id="sb-best">&mdash;</span></div>
+            <div class="sb net"><span class="sb-l">Net value if you stop right now</span><span class="sb-v" id="sb-net">0</span></div>
+            <div class="sb"><span class="sb-l">Best prize revealed</span><span class="sb-v" id="sb-best">0</span></div>
             <div class="sb"><span class="sb-l">Total cost of revealing</span><span class="sb-v cost"><span id="sb-reveal">0</span><span class="sub" id="sb-reveal-n"></span></span></div>
             <div class="sb ai" id="sb-ai-wrap"><span class="sb-l">Total cost of asking the AI</span><span class="sb-v cost"><span id="sb-ai">0</span><span class="sub" id="sb-ai-n"></span></span></div>
           </div>
@@ -209,9 +209,9 @@
 <script src="pool.js"></script>
 <script src="specs.js"></script>
 <script src="ai.js"></script>
-<script src="content.js"></script>
-<script src="backend.js"></script>
+<script src="content.js?v=zero"></script>
+<script src="backend.js?v=zero"></script>
 <script src="chart.js"></script>
-<script src="demo.js"></script>
+<script src="demo.js?v=zero"></script>
 <script src="tooltip.js"></script>
 </body></html>

@@ -68,7 +68,8 @@ window.SVBackend = (function () {
       nominate: function (position) {
         if (!cur) return Promise.reject(new Error('round not started'));
         var st = Specs.settle(P, {
-          map: cur.map, preOpened: cur.spec.pre_opened,
+          // Pre-opened positions inform the search and AI, but earn no prize in the public demo.
+          map: cur.map, preOpened: [],
           reveals: cur.reveals, queries: cur.queries, position: position
         });
         return Promise.resolve({
