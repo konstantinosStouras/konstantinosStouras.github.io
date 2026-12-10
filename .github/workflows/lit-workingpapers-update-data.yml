@@ -12,7 +12,12 @@ on:
   schedule:
     # Daily, 06:15 UTC (offset from the ms 05:00 / lit 05:30 / ft50 07:15 builds).
     - cron: '15 6 * * *'
-  workflow_dispatch: {}      # run on demand from the Actions tab
+  workflow_dispatch:
+    inputs:
+      full_abstracts:
+        description: Recover missing abstracts across the archive
+        type: boolean
+        default: false
   push:
     # Seed a new branch's archive as soon as the pipeline itself changes.
     paths:
@@ -31,7 +36,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 350
     steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -83,7 +88,8 @@ jobs:
       - name: Refresh the working-papers archive (OpenAlex, gently paced)
         env:
           WP_MAILTO: kstouras+litwp@gmail.com
-          WP_MAX_AUTHORS: '250'
+          WP_MAX_AUTHORS: ${{ inputs.full_abstracts && '0' || '250' }}
+          WP_FULL_ABSTRACTS: ${{ inputs.full_abstracts && '1' || '0' }}
           WP_BUDGET_MS: '900000'   # 15-min ceiling
           WP_PACE_MS: '1500'
           # Sweep against native + FT50 + every satellite shard (checked out above;
