@@ -44,7 +44,6 @@
   .round-head .round-sub{font-size:14px}
   .options select{font-size:16px}
 }
-#study-order{font-size:16px;color:#565656}
 .example{max-width:680px;margin:18px auto 10px}
 .example figcaption{font-size:15px;text-align:center;margin:8px 0;color:#484d55}
 @media(prefers-reduced-motion:reduce){.screen.active{animation:none}}

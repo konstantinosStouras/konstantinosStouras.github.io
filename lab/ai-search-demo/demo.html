@@ -9,24 +9,24 @@
 <meta name="description" content="Explore 100 hidden prizes with or without AI assistance. Try one round, browse instructions or experience the full study.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232780e3'/%3E%3Cpolyline points='4,22 12,10 18,18 24,6 28,14' fill='none' stroke='white' stroke-width='2.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
-<link rel="stylesheet" href="reader.css?v=choices"></head>
+<link rel="stylesheet" href="reader.css?v=all-rounds"></head>
 <body>
 <header class="reader">
 <div class="top"><a href="./">← Back to welcome</a><span>Demo · Nothing is saved</span></div>
 <div id="selectors" hidden>
 <h1 id="page-title"></h1>
 <div class="options" id="task" hidden>
-<label>Treatment<select id="treatment"><option value="OFF">Without AI</option><option value="SPARSE" selected>With AI — sparse</option><option value="DENSE">With AI — dense</option></select></label>
+<label>Treatment<select id="treatment"><option value="OFF" selected>Without AI</option><option value="SPARSE">With AI — sparse</option><option value="DENSE">With AI — dense</option></select></label>
 <label>Initial prize layout<select id="shape"><option value="OPEN">None open</option><option value="FRONTIER" selected>Pre-opened — frontier</option><option value="BALANCED">Pre-opened — balanced</option><option value="GAP">Pre-opened — gap</option></select></label>
+<label>Round<select id="round"></select></label>
 <button id="restart">Restart round</button><button id="rules">Instructions</button>
 </div>
 <div class="choice-note" id="touch-note" role="status" hidden></div>
 <div class="options" id="reading" hidden>
-<label>Study order<select id="sequence"><option value="A">Without AI first</option><option value="B">With AI first</option></select></label>
 <label>Instruction section<select id="section"></select></label>
 <a href="demo.html#task">Try a search task →</a>
 </div>
-<p id="study-order" hidden></p></div></header>
+</div></header>
 <div class="wrap">
     <section class="screen active" id="s-loading">
       <p class="muted center" style="margin-top:40px;">Loading&hellip;</p>
@@ -209,9 +209,9 @@
 <script src="pool.js"></script>
 <script src="specs.js"></script>
 <script src="ai.js"></script>
-<script src="content.js?v=zero"></script>
-<script src="backend.js?v=zero"></script>
+<script src="content.js?v=all-rounds"></script>
+<script src="backend.js?v=all-rounds"></script>
 <script src="chart.js"></script>
-<script src="demo.js?v=zero"></script>
+<script src="demo.js?v=all-rounds"></script>
 <script src="tooltip.js"></script>
 </body></html>

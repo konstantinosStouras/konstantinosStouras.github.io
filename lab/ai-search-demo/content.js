@@ -1,5 +1,5 @@
 window.SVContent = {
-  "CONSENT": "**Public demonstration.** You will search 100 positions for prizes, first with the AI and then without it, or in the reverse order. The order is chosen at random. Each part has two practice rounds and twelve scored rounds. Allow 40 to 50 minutes.\n\n**Privacy.** This is a walkthrough of the study. You are not enrolling in research and there is no payment. No study session is created. Choices and answers stay in this tab and disappear when you refresh or leave. You can stop at any time.",
+  "CONSENT": "**Public demonstration.** You will search 100 positions for prizes, first **without AI in Part 1**, then **with AI in Part 2**. Each part has two practice rounds and twelve scored rounds. Allow 40 to 50 minutes.\n\n**Privacy.** This is a walkthrough of the study. You are not enrolling in research and there is no payment. No study session is created. Choices and answers stay in this tab and disappear when you refresh or leave. You can stop at any time.",
   "INSTRUCTIONS": [
     {
       "id": "i1",
@@ -24,14 +24,14 @@ window.SVContent = {
     {
       "id": "i5",
       "title": "Rounds are independent",
-      "body": "There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. These are clues only. They do not count towards your score.\n\nA reminder of the rules appears above the chart in every round."
+      "body": "In Part 1 you search on your own. In Part 2 you can also ask the AI. There are **{warmup} practice rounds** and then **{scored} scored rounds** in each half of the study.\n\n**The prizes are drawn afresh in every round.** What you learned about the line in one round tells you nothing about the next.\n\nSome rounds start with a few positions already open, for free. These are clues only. They do not count towards your score.\n\nA reminder of the rules appears above the chart in every round."
     }
   ],
   "AI_INSTRUCTIONS": [
     {
       "id": "a1",
       "title": "An AI you can ask",
-      "body": "In this half of the study you can also **ask an AI** about a position. It answers with a number: its estimate of the prize there.\n\nAsking costs **{queryCost} points**. Revealing still costs **{revealCost} points**. Asking does **not** reveal the truth.\n\nThe AI answers about any position you ask about. It never says it does not know."
+      "body": "In Part 2 you can also **ask an AI** about a position. It answers with a number: its estimate of the prize there.\n\nAsking costs **{queryCost} points**. Revealing still costs **{revealCost} points**. Asking does **not** reveal the truth.\n\nThe AI answers about any position you ask about. It never says it does not know."
     },
     {
       "id": "a2",
@@ -325,8 +325,8 @@ window.SVContent = {
       "type": "choice",
       "prompt": "Which half of the study do you think you scored higher in?",
       "options": [
-        "The half with the AI",
-        "The half without the AI",
+        "Part 1, without AI",
+        "Part 2, with AI",
         "About the same"
       ]
     },

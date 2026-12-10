@@ -200,6 +200,7 @@ function goto(phase){ S.phase=phase; route(); }
   }
   function showAiQuiz() {
     renderQuiz(CT.QUIZ_AI, 'aiquiz-body', 'aiquiz-feedback', 'btn-aiquiz', function () {
+      if(mode==='instructions' && S.roundPtr===0){ goto('blockintro'); return; }
       S.aiGateDone = true;
       goto('blockintro');
     });
@@ -216,19 +217,17 @@ function goto(phase){ S.phase=phase; route(); }
     var warm = P.rounds.warmupPerBlock;
     if (!prev) {
       if (warm > 0) {
-        title = 'Practice first';
+        title = 'Part 1 — Search without AI';
         body = 'The next ' + warm + ' rounds are **practice**. They do not count towards anything — they are there so the screen is familiar before the scored rounds start.' +
-          (r.condition === 'AI_ON' ? '\n\nThe AI is available in these rounds too.' : '');
+          ' You will search on your own throughout Part 1.';
       } else {
         title = 'The first part';
         body = 'The next **' + P.rounds.scoredPerBlock + ' rounds count**.' +
           (r.condition === 'AI_ON' ? ' The AI is available throughout.' : ' There is no AI in this part.');
       }
     } else if (prev.block !== r.block) {
-      title = 'Halfway — the second part';
-      body = (r.condition === 'AI_ON'
-        ? '**From here on you can also ask the AI.** Everything else about the game is exactly the same.'
-        : '**From here on the AI is no longer available.** Everything else about the game is exactly the same.') +
+      title = 'Part 2 — Search with AI';
+      body = '**From here on you can also ask the AI.** The other rules stay the same.' +
         '\n\n' + (warm > 0
           ? 'The next ' + warm + ' rounds are practice again, then ' + P.rounds.scoredPerBlock + ' scored rounds.'
           : 'The next ' + P.rounds.scoredPerBlock + ' rounds count, just like the first part.');
@@ -1035,6 +1034,10 @@ function explainChoices(id, descriptions) {
     list.focus({preventScroll:true});
     if(panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'});
   }
+  select.syncChoice=()=>{
+    value.textContent=select.selectedOptions[0].textContent;
+    rows.forEach((row,n)=>row.setAttribute('aria-selected',String(select.selectedIndex===n)));
+  };
   function commit(i){
     const changed=i!==select.selectedIndex;
     select.selectedIndex=i;
@@ -1088,8 +1091,9 @@ const sections = [
   ...CT.AI_INSTRUCTIONS.map((p,i)=>['aiinstructions',i,p.title]),
   ['aiquiz',0,'Quick check — the AI']
 ];
-function newPlan(sequence) {
-  const code=mode==='study' ? String(Math.random()) : 'READER';
+function newPlan() {
+  const sequence='A'; // Part 1 always unaided, Part 2 always AI-assisted.
+  const code='READER'; // Same reproducible within-part shuffle in all public views.
   S={sequence,code,roundPtr:0,results:[],totalScore:0,buttonOrder:mode==='study' && Math.random()<.5?'reveal_first':'ask_first'};
   PLAN={rounds:B.plan(code,sequence)};
 }
@@ -1118,31 +1122,57 @@ function showDone(){
   S=PLAN=review=chart=B=null;
 }
 function browse(){
-  newPlan(choose('sequence'));
+  newPlan();
   const [phase,index]=sections[+choose('section')];
   S.instrIdx=S.aiInstrIdx=index;
   goto(phase);
 }
+function treatmentOf(r){
+  return r.condition==='AI_OFF'?'OFF':r.spec.ai_density;
+}
+function buildRoundMenu(){
+  newPlan();
+  let group, lastBlock, practice=0, scored=0;
+  PLAN.rounds.forEach((r,index)=>{
+    if(r.block!==lastBlock){
+      lastBlock=r.block;
+      practice=scored=0;
+      group=document.createElement('optgroup');
+      group.label=r.block===1?'Part 1 — Without AI':'Part 2 — With AI';
+      $('round').append(group);
+    }
+    const label=r.scored?'Round '+(++scored):'Practice '+(++practice);
+    group.append(new Option('Part '+r.block+' · '+label,String(index)));
+  });
+}
+function jumpToSetting(){
+  const matches=r=>treatmentOf(r)===choose('treatment') && r.spec.seed_shape===choose('shape');
+  const index=PLAN.rounds.findIndex(r=>r.scored && matches(r));
+  if(index<0)return;
+  $('round').value=String(index);
+  play();
+}
 function play(){
-  clearTimeout(flashAnswer._t); $('answer-flash').className='answer-flash';
-  // Use a single scored example for each setting. Without AI and sparse AI
-  // share the same prizes so a reader can compare the two directly.
-  const density=choose('treatment')==='DENSE'?'DENSE':'SPARSE';
-  const spec=B.specs.find(s=>s.scored && s.seed_shape===choose('shape') && s.ai_density===density);
-  if(!spec)return;
+  clearTimeout(flashAnswer._t);
+  $('answer-flash').className='answer-flash';
   clearNudges();
   hideNudge();
   document.querySelectorAll('.overlay').forEach(el=>el.classList.remove('show'));
-  newPlan((spec.block===1)===(choose('treatment')==='OFF')?'A':'B');
-  S.roundPtr=PLAN.rounds.findIndex(r=>r.spec_id===spec.spec_id);
+  newPlan();
+  S.roundPtr=Number(choose('round'));
+  const r=currentRound();
+  $('treatment').value=treatmentOf(r);
+  $('shape').value=r.spec.seed_shape;
+  $('treatment').syncChoice();
+  $('shape').syncChoice();
+  $('touch-note').hidden=true;
   goto('round');
 }
+
 function updateReader(id){
   const reading=mode==='instructions' && ['s-instructions','s-quiz','s-aiinstructions','s-aiquiz'].includes(id);
   $('selectors').hidden=!(mode==='task'||reading);
   if(reading){
-    $('study-order').hidden=false;
-    $('study-order').textContent=S.sequence==='A'?'Part 1 without AI · Part 2 with AI':'Part 1 with AI · Part 2 without AI';
     const examples={
       'instructions1':['Position 40 holds 50 points. Its neighbour at 41 must hold between 40 and 60.',{selected:41,revealed:[{pos:40,val:50}]}],
       'instructions3':['Two reveals cost 8 points. Your best prize is 72, so stopping earns 64.',{revealed:[{pos:20,val:54},{pos:70,val:72}]}],
@@ -1163,16 +1193,20 @@ function updateReader(id){
     $('section').value=sections.findIndex(([p,i])=>p===S.phase && i===idx);
   }
   if(mode==='task' && id==='s-round'){
-    $('round-label').textContent=currentRound().scored?'Search for prizes':'Practice round';
-    $('side-round-n').textContent='Single round';
+    $('round-label').textContent=$('round').selectedOptions[0].textContent;
+    $('side-round-n').textContent='Round '+(S.roundPtr+1)+' of '+PLAN.rounds.length;
     $('side-round-n').parentElement.removeAttribute('title');
     $('side-round-left').textContent='';
     $('rules').disabled=false;
   }
   if(mode==='task' && id==='s-interstitial'){
     $('rules').disabled=true;
-    $('btn-continue').textContent='Replay round';
-    $('btn-continue').onclick=play;
+    const last=S.roundPtr===PLAN.rounds.length-1;
+    $('btn-continue').textContent=last?'Return to first round':'Next round';
+    $('btn-continue').onclick=()=>{
+      $('round').selectedIndex=last?0:S.roundPtr+1;
+      play();
+    };
   }
 }
 $('skip').onclick=()=>goto('debrief');
@@ -1182,7 +1216,9 @@ if(mode==='task'){
   $('page-title').textContent='Try a search task';
   $('task').hidden=false;
   setupChoices();
-  $('treatment').onchange=$('shape').onchange=play;
+  buildRoundMenu();
+  $('treatment').onchange=$('shape').onchange=jumpToSetting;
+  $('round').onchange=play;
   $('restart').onclick=play;
   $('rules').onclick=openSummary;
   play();
@@ -1190,10 +1226,10 @@ if(mode==='task'){
   $('page-title').textContent='Read instructions';
   $('reading').hidden=false;
   sections.forEach(([phase,i,name],n)=>option('section',(n+1)+'. '+name,n));
-  $('sequence').onchange=$('section').onchange=browse;
+  $('section').onchange=browse;
   browse();
 }else{
-  newPlan(Math.random()<.5?'A':'B');
+  newPlan();
   goto('consent');
 }
 })();
