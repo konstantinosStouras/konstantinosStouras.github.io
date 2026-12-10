@@ -80,7 +80,18 @@
 
   function cleanAbstract(s) {
     if (!s) return '';
-    s = String(s);
+    s = String(s).trim();
+    // A publisher heading normally precedes punctuation or a new sentence.
+    // Preserve prose such as "Abstract algebra provides..." and "Abstract concepts...".
+    var heading = /^abstract(?=$|[\s:.–—-])/i.exec(s);
+    if (heading) {
+      var rest = s.slice(heading[0].length);
+      if (!/^\s+[a-z]/.test(rest) || /^ABSTRACT\b/.test(s) ||
+          /^\s+(?:this\b|it\b|proposed\b|eLeadership\b|eBusiness\b)/.test(rest) ||
+          /^\s*[\r\n]/.test(rest)) {
+        s = rest.replace(/^\s*(?:[:.–—-]\s*)?/, '');
+      }
+    }
     // Remove everything from the acceptance sentence onwards. An abstract
     // that BEGINS with it ("This paper was accepted by Christoph Loch,
     // commentary." — four MS rows: two are the sentence alone, two carry a
