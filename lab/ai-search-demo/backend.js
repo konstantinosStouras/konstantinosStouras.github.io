@@ -22,6 +22,23 @@ window.SVBackend = (function () {
       return plan;
     }
 
+    // Quick play holds the round's prize map fixed. Separate deterministic
+    // draws keep the layout independent of AI density, in either edit order.
+    function quickRound(base, settings) {
+      const spec = base.spec;
+      const {shape, treatment} = settings;
+      const k = treatment === 'OFF' ? 0 : Specs.densityK(treatment, P);
+      const positions = shape === spec.seed_shape ? spec.pre_opened
+        : Specs.placeSeeds(shape, Pool.rngFrom(spec.spec_id + '/layout/' + shape), P);
+      const anchors = !k ? [] : treatment === spec.ai_density ? spec.ai_anchors
+        : Specs.placeAnchors(k, Pool.rngFrom(spec.spec_id + '/ai/' + treatment), P);
+      return {
+        ...base, condition: k ? 'AI_ON' : 'AI_OFF',
+        spec: {...spec, seed_shape: shape, pre_opened: positions,
+          ai_density: treatment, ai_k: k, ai_anchors: anchors}
+      };
+    }
+
     return {
       mode: 'local',
       canSeeTruth: true,
@@ -30,9 +47,10 @@ window.SVBackend = (function () {
 
       claimCode: function () { return Promise.resolve({ ok: true, local: true }); },
 
-      startRound: function (code, sequence, roundIndex) {
+      startRound: function (code, sequence, roundIndex, settings) {
         var r = ensurePlan(code, sequence).rounds[roundIndex - 1];
         if (!r) return Promise.reject(new Error('no such round'));
+        if (settings) r = quickRound(r, settings);
         var map = pool[r.spec.mapping_index];
         cur = {
           roundIndex: roundIndex, spec: r.spec, map: map,

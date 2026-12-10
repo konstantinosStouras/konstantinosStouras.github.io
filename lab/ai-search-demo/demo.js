@@ -245,9 +245,11 @@ function goto(phase){ S.phase=phase; route(); }
   }
   function startRound() {
     var r = currentRound();
+    const keepPrivate = mode==='task' && S.keepPrivate && choose('treatment')!=='OFF';
     if (!r) { goto(P.ops.exitSurvey ? 'survey' : (P.ops.debrief ? 'debrief' : 'done')); return; }
     show('s-loading');
-    B.startRound(S.code, S.sequence, r.round_index).then(function (d) {
+    const settings = mode === 'task' ? {treatment: choose('treatment'), shape: choose('shape')} : null;
+    B.startRound(S.code, S.sequence, r.round_index, settings).then(function (d) {
       r.spec_id = d.spec_id;
       r.condition = d.condition || r.condition;
       r.scored = (d.scored != null) ? d.scored : r.scored;
@@ -267,6 +269,7 @@ function goto(phase){ S.phase=phase; route(); }
       buildRoundUI();
       renderRound();
       show('s-round');
+      if (keepPrivate) { $('show-private').checked=true; togglePrivatePoints(); }
       armNudges();
       if(mode!=='task') maybeMilestone();
     }, serverProblem);
@@ -376,7 +379,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     $('round-sub').textContent = aiOn
       ? 'The AI\u2019s interpolative prediction technology is updated by the locations and ' +
         'values of any new prizes you find, and it will answer about any position you ask.'
-      : 'No AI in this part.';
+      : (mode==='task' ? 'Searching without AI.' : 'No AI in this part.');
     $('round-sub').className = 'round-sub' + (aiOn ? ' ai' : '');
     renderRoundCounter();
     renderReminder(aiOn);
@@ -1057,10 +1060,6 @@ function explainChoices(id, descriptions) {
     list.focus({preventScroll:true});
     if(panel.getBoundingClientRect().bottom>innerHeight)panel.scrollIntoView({block:'nearest'});
   }
-  select.syncChoice=()=>{
-    value.textContent=select.selectedOptions[0].textContent;
-    rows.forEach((row,n)=>row.setAttribute('aria-selected',String(select.selectedIndex===n)));
-  };
   function commit(i){
     const changed=i!==select.selectedIndex;
     select.selectedIndex=i;
@@ -1150,9 +1149,6 @@ function browse(){
   S.instrIdx=S.aiInstrIdx=index;
   goto(phase);
 }
-function treatmentOf(r){
-  return r.condition==='AI_OFF'?'OFF':r.spec.ai_density;
-}
 function buildRoundMenu(){
   newPlan();
   let group, lastBlock, practice=0, scored=0;
@@ -1161,33 +1157,25 @@ function buildRoundMenu(){
       lastBlock=r.block;
       practice=scored=0;
       group=document.createElement('optgroup');
-      group.label=r.block===1?'Part 1 — Without AI':'Part 2 — With AI';
+      group.label='Part '+r.block;
       $('round').append(group);
     }
     const label=r.scored?'Round '+(++scored):'Practice '+(++practice);
     group.append(new Option('Part '+r.block+' · '+label,String(index)));
   });
 }
-function jumpToSetting(){
-  const matches=r=>treatmentOf(r)===choose('treatment') && r.spec.seed_shape===choose('shape');
-  const index=PLAN.rounds.findIndex(r=>r.scored && matches(r));
-  if(index<0)return;
-  $('round').value=String(index);
-  play();
-}
-function play(){
+function play(event){
   clearTimeout(flashAnswer._t);
   $('answer-flash').className='answer-flash';
   clearNudges();
   hideNudge();
   document.querySelectorAll('.overlay').forEach(el=>el.classList.remove('show'));
   newPlan();
+  S.keepPrivate=event?.type==='change' && event.target!==$('round') && $('show-private').checked;
   S.roundPtr=Number(choose('round'));
-  const r=currentRound();
-  $('treatment').value=treatmentOf(r);
-  $('shape').value=r.spec.seed_shape;
-  $('treatment').syncChoice();
-  $('shape').syncChoice();
+  // The backend caches the original plan. Keep rendered overrides local.
+  PLAN.rounds=PLAN.rounds.slice();
+  PLAN.rounds[S.roundPtr]={...currentRound()};
   $('touch-note').hidden=true;
   goto('round');
 }
@@ -1251,8 +1239,7 @@ if(mode==='task'){
   $('show-private').onchange=togglePrivatePoints;
   setupChoices();
   buildRoundMenu();
-  $('treatment').onchange=$('shape').onchange=jumpToSetting;
-  $('round').onchange=play;
+  $('treatment').onchange=$('shape').onchange=$('round').onchange=play;
   $('restart').onclick=play;
   $('rules').onclick=openSummary;
   play();
