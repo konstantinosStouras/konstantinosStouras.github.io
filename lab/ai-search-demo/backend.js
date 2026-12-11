@@ -39,8 +39,8 @@ window.SVBackend = (function () {
       };
     }
 
-    function currentAnchors() {
-      return Ai.anchorSet(cur.spec.ai_anchors, cur.spec.pre_opened,
+    function currentAnchors(spec = cur.spec) {
+      return Ai.anchorSet(spec.ai_anchors, spec.pre_opened,
         cur.reveals.map(x => x.pos), cur.map);
     }
 
@@ -76,6 +76,17 @@ window.SVBackend = (function () {
         const next = quickRound(base, {shape: cur.spec.seed_shape, treatment});
         cur.spec = next.spec;
         return {condition: next.condition, ai_density: treatment, ai_k: cur.spec.ai_k};
+      },
+
+      // Compute a read-only pair before the next reveal, even if comparison
+      // is enabled later. Neither estimate creates another paid action.
+      pairedEstimates: function (pos) {
+        const base = plan.rounds[cur.roundIndex - 1];
+        const predict = treatment => {
+          const {spec} = quickRound(base, {shape: cur.spec.seed_shape, treatment});
+          return Ai.aiAnswer(currentAnchors(spec), pos, P.ai.answerRounding);
+        };
+        return {sparse: predict('SPARSE'), dense: predict('DENSE')};
       },
 
       // Only paid questions enter the ledger. Recompute each distinct estimate

@@ -443,7 +443,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     renderRound();
   }
   let privatePoints=[];
-  function renderLegend(aiOn) {
+  function renderLegend(aiOn, truth, curve) {
     var el = $('legend');
     if (!el) return;
     var html = '';
@@ -456,6 +456,9 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
     if (aiOn && askedPairs().length) {
       html += '<span class="lg"><i class="sw ask"></i> the AI’s answer (may be wrong)</span>';
     }
+    if (truth) html += '<span class="lg"><i class="sw truth"></i> true prizes</span>';
+    if (curve) html += '<span class="lg"><i class="sw aicurve"></i> current ' +
+      (currentRound().ai_density === 'DENSE' ? 'dense' : 'sparse') + ' AI prediction</span>';
     if(aiOn && privatePoints.length){
       html += '<span class="lg"><i class="sw private"></i> known privately by the AI at the start</span>';
     }
@@ -464,13 +467,18 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
   }
   function renderRound() {
     var r = currentRound(), aiOn = (r.condition === 'AI_ON');
-    renderLegend(aiOn);
+    const truth = mode === 'task' && $('show-truth').checked;
+    const curve = mode === 'task' && aiOn && $('show-curve').checked;
+    const overlay = truth || curve ? B.peek() : null;
+    renderLegend(aiOn, truth, curve);
     chart.render({
       selected: sel,
       preOpened: preOpenedPairs(),
       revealed: revealedPairs(),
       asked: aiOn ? askedPairs() : [],
       privatePoints: aiOn ? privatePoints : [],
+      showTruth: truth, truth: truth ? overlay.truth : null,
+      showAiCurve: curve, aiCurve: curve ? overlay.curve : null,
     });
     var qCost = S.round.queries.length * P.costs.queryCost;
     var rCost = S.round.reveals.length * P.costs.revealCost;
@@ -570,6 +578,7 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
         hideNudge();
         if (action === 'query') {
           const answer = { pos: pos, val: value };
+          if (mode === 'task') answer.pair = B.pairedEstimates(pos);
           S.round.queries.push(answer);
           if (S.round.displayAnswers) S.round.displayAnswers.push(answer);
         } else S.round.reveals.push({ pos: pos, val: value });
@@ -577,9 +586,16 @@ function serverProblem(){ clearNudges(); $('s-loading').textContent='The round c
 
         done();
         renderRound();
-        flashAnswer(action === 'query'
-          ? 'The AI says <b>' + value + ' points</b> at position ' + pos + '.'
-          : 'Position ' + pos + ' holds <b>' + value + ' points</b>.', action === 'query' ? 'ask' : 'reveal');
+        if (action === 'query' && mode === 'task' && $('keep-progress').checked) {
+          renderPairs();
+          const pair = S.round.queries[S.round.queries.length - 1].pair;
+          flashAnswer('Position ' + pos + ' · Sparse <b>' + pair.sparse +
+            '</b> · Dense <b>' + pair.dense + '</b>', 'ask');
+        } else {
+          flashAnswer(action === 'query'
+            ? 'The AI says <b>' + value + ' points</b> at position ' + pos + '.'
+            : 'Position ' + pos + ' holds <b>' + value + ' points</b>.', action === 'query' ? 'ask' : 'reveal');
+        }
         encourageAfterAction();
       }, function (err) { done(); serverProblem(err); });
     });
@@ -1186,6 +1202,8 @@ function play(event){
     togglePrivatePoints();
     return;
   }
+  $('show-truth').checked = false;
+  $('show-curve').checked = false;
   newPlan();
   S.keepPrivate=event?.type==='change' && event.target!==$('round') && $('show-private').checked;
   S.roundPtr=Number(choose('round'));
@@ -1196,6 +1214,20 @@ function play(event){
   goto('round');
 }
 
+function renderPairs() {
+  const panel = $('answer-pairs');
+  const rows = $('pair-rows');
+  const visible = $('keep-progress').checked && S.phase === 'round' &&
+    currentRound().condition === 'AI_ON' && S.round.queries.length > 0;
+  panel.hidden = !visible;
+  rows.replaceChildren();
+  if (!visible) return;
+  for (const q of S.round.queries.slice().reverse()) {
+    const row = rows.insertRow();
+    for (const n of [q.pos, q.pair.sparse, q.pair.dense]) row.insertCell().textContent = n;
+  }
+  rows.parentElement.parentElement.scrollTop = 0;
+}
 function updateReader(id){
   const reading=mode==='instructions' && ['s-instructions','s-quiz','s-aiinstructions','s-aiquiz'].includes(id);
   $('selectors').hidden=!(mode==='task'||reading);
@@ -1221,8 +1253,9 @@ function updateReader(id){
   }
   if(mode==='task'){
     $('compare-view').hidden=id!=='s-round';
+    if (id === 's-round') renderPairs();
     const summary = $('free-answers');
-    const estimates = id === 's-round' && S.round.freeAnswers;
+    const estimates = id === 's-round' && $('keep-progress').checked && S.round.freeAnswers;
     summary.hidden = !estimates?.length;
     summary.replaceChildren();
     if (estimates?.length) {
@@ -1237,6 +1270,9 @@ function updateReader(id){
       }
     }
     const available=id==='s-round' && currentRound().condition==='AI_ON';
+    $('plot-options').hidden=id!=='s-round';
+    $('curve-option').hidden=!available;
+    if (!available) $('show-curve').checked=false;
     $('private-view').hidden=!available;
     if(!available){
       privatePoints=[];
@@ -1269,6 +1305,12 @@ if(mode==='task'){
   $('page-title').textContent='Try a search task';
   $('task').hidden=false;
   $('show-private').onchange=togglePrivatePoints;
+  $('show-truth').onchange=$('show-curve').onchange=renderRound;
+  $('keep-progress').onchange=()=>{
+    clearTimeout(flashAnswer._t);
+    $('answer-flash').className='answer-flash';
+    updateReader('s-round');
+  };
   setupChoices();
   buildRoundMenu();
   $('treatment').onchange=$('shape').onchange=$('round').onchange=play;

@@ -70,3 +70,22 @@
 .legend .sw.private,.private-point{fill:none;stroke:#00736e;stroke-width:2.5}
 .legend .sw.private{border:2px solid #00736e;border-radius:50%}
 .private-value{font-size:12px;font-weight:700;fill:#00635e;stroke:white;stroke-width:3px;paint-order:stroke;pointer-events:none}
+
+#answer-pairs{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+#answer-pairs h3{margin:0 0 3px}
+#answer-pairs p{margin:0 0 8px;color:#535963;font-size:12px;line-height:1.4}
+.pairs-scroll{max-height:210px;overflow:auto;border:1px solid #dedbe9;border-radius:8px;background:white}
+#answer-pairs table{width:100%;border-spacing:0;text-align:center;font-variant-numeric:tabular-nums}
+#answer-pairs th{position:sticky;top:0;background:#f0ecfa;color:#54358c;font-size:12px;padding:6px 2px}
+#answer-pairs td{padding:5px 2px;border-top:1px solid #eeebf4;font-weight:650;color:#53328c}
+#answer-pairs td:first-child,#answer-pairs th:first-child{color:#425066}
+#answer-pairs tbody tr:first-child{background:#faf8ff}
+@media(min-width:900px) and (max-width:1080px){#answer-pairs th{font-size:11px}}
+
+#plot-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px 22px;margin-top:16px;padding:14px 0;border-top:1px solid var(--line);text-align:left}
+#plot-options label{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:15px;font-weight:650}
+#plot-options input{flex:none;width:17px;height:17px;accent-color:var(--blue);margin:0;cursor:pointer}
+#plot-options #show-curve{accent-color:var(--est)}
+#plot-options p{font-size:13px;color:#535963;line-height:1.45;margin:4px 0 0 25px}
+#plot-options label:after{content:"";width:26px;border-top:3px solid var(--blue)}
+#curve-option label:after{border-top:3px dashed var(--est)}
