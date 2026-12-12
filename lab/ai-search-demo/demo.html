@@ -30,6 +30,16 @@
   <span id="private-note"><strong>For illustration only.</strong> Study participants did not see which prizes the AI knew privately during the search.</span>
   <div id="private-values" role="status" hidden></div>
 </div>
+<div id="plot-options" hidden>
+  <div>
+    <label><input id="show-truth" type="checkbox" autocomplete="off" aria-describedby="truth-note"> Show the true prize line</label>
+    <p id="truth-note"><strong>For illustration only.</strong> Study participants did not see the full set of true prizes during the search.</p>
+  </div>
+  <div id="curve-option" hidden>
+    <label><input id="show-curve" type="checkbox" autocomplete="off" aria-describedby="curve-note"> Show the AI’s interpolation line</label>
+    <p id="curve-note"><strong>For illustration only.</strong> Study participants saw answers to their questions, but never the AI’s full prediction line during the search.</p>
+  </div>
+</div>
 <div id="free-answers" role="status" hidden></div>
 <div class="choice-note" id="touch-note" role="status" hidden></div>
 <div class="options" id="reading" hidden>
@@ -166,16 +176,6 @@
             <div class="act-stop">
               <button class="btn btn-amber" id="btn-nominate">Stop and nominate</button>
               <p class="act-note" id="stop-note"></p>
-            </div>
-          </div>
-          <div id="plot-options" hidden>
-            <div>
-              <label><input id="show-truth" type="checkbox" autocomplete="off" aria-describedby="truth-note"> Show the true prize line</label>
-              <p id="truth-note"><strong>For illustration only.</strong> Study participants did not see the full set of true prizes during the search.</p>
-            </div>
-            <div id="curve-option" hidden>
-              <label><input id="show-curve" type="checkbox" autocomplete="off" aria-describedby="curve-note"> Show the AI’s interpolation line</label>
-              <p id="curve-note"><strong>For illustration only.</strong> Study participants saw answers to their questions, but never the AI’s full prediction line during the search.</p>
             </div>
           </div>
         </div>
