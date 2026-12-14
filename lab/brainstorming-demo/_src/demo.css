@@ -1,0 +1,73 @@
+@font-face{font-family:"DM Sans";src:url("@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"DM Serif Display";src:url("@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2");font-display:swap}
+:root{--accent:#ac431d;--muted:#665f56;--ai-dim:#625d57;--ai-faint:#625d57}
+body{background:white}
+a{color:#235a8d}
+
+:focus-visible{outline:3px solid #27649b!important;outline-offset:2px}
+.reader{font:17px/1.35 Georgia,serif;color:#202020;max-width:1220px;margin:auto;padding:0 24px}
+.reader a{text-decoration:none}
+.reader a:hover{text-decoration:underline}
+.reader h1{font:normal 32px Georgia,serif;margin:12px 0 16px}
+.top,.options,.pager,.checks{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.top{justify-content:space-between;padding-top:13px;padding-bottom:13px}
+.top span,.note{color:#545454;font-size:15px}
+.options{align-items:flex-end}
+.options>a{line-height:38px}
+.reader button{background:white;padding:7px 13px;border:1px solid #b9bec4;min-height:38px;border-radius:4px;font:16px Georgia,serif;color:#171717}
+.reader button:hover:enabled{background:#f1f4f6;border-color:#485868}
+.reader button:disabled{opacity:.5}
+.picker{position:relative;font-size:15px}
+.picker>button{margin-top:3px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;min-width:155px}
+.picker:nth-child(3)>button{min-width:210px}
+.choices{position:absolute;background:white;width:min(315px,88vw);top:100%;left:0;padding:7px;box-shadow:0 5px 16px #0002;border:1px solid #c8c8c8;z-index:100;border-radius:5px}
+.choices [role=listbox]{max-height:36vh;overflow:auto}
+.choices [role=option]{padding:9px;cursor:pointer;border-radius:3px;font-size:16px}
+.choices [aria-selected=true]{font-weight:bold}
+.choices [data-active=true]{background:#e8eff5;color:#164b78}
+.choices p{padding:10px 8px;min-height:78px}
+.choices button{width:100%}
+.pager{justify-content:space-between;border-top:1px solid #ddd;margin:17px 0;padding-top:13px}
+.checks{margin:12px 0 6px;align-items:start;gap:9px 26px}
+.check{display:flex;align-items:start;gap:8px;flex:1 1 235px;font-size:16px;cursor:pointer}
+.check:first-child{flex-basis:440px;max-width:560px}
+.check input{width:16px;height:16px;margin-top:3px;flex-shrink:0;accent-color:#245d95}
+.check small{display:block;color:#575757;font-size:14px;margin-top:3px}
+.tools{padding-bottom:10px}
+.lens{background:#f1f6fa;color:#233f55;border-left:3px solid #547da3;margin:10px 0;padding:9px 15px;font:15px/1.45 Georgia,serif;overflow:auto;overflow-wrap:anywhere}
+.lens table{width:100%;text-align:left;border-collapse:collapse;min-width:555px}
+.lens caption{text-align:left;font-size:17px;margin-bottom:6px}
+.lens td,.lens th{border-bottom:1px solid #ccd7e2;padding:4px}
+.lens .current{color:#174c7c;text-decoration:underline;text-underline-offset:3px}
+.lens th:first-child{width:30%}
+.lens p{margin:4px 0}
+.sheet{max-width:780px;padding:clamp(18px,4vw,46px);margin:18px auto 35px;background:var(--paper);border:1px solid var(--border);border-radius:8px;font-size:16px}
+.sheet p,.sheet summary,.sheet h1{margin-bottom:16px}
+.sheet summary{cursor:pointer}
+.experiment{background:var(--paper);border-top:1px solid var(--border);overflow-wrap:anywhere}
+.experiment:has(.sheet){background:white}
+@media(max-width:850px){
+.reader{padding-inline:15px}
+.options{gap:9px 12px}
+.picker{flex:auto}
+.picker>button,.picker:nth-child(3)>button{min-width:0;gap:6px}
+.choices{position:fixed;top:15vh;left:5vw;width:90vw;max-height:78dvh;overflow:auto}
+.choices [role=option]{padding:12px}
+.checks{display:grid}
+.top{gap:3px 12px}
+.top span,.note{font-size:14px}
+}
+
+
+.shortBrief{font:15px/1.5 var(--font-body);margin:0 auto 6px}
+.lens:has(table){max-height:250px}
+.sheet h1,.sheet h2,.sheet h3{font-weight:400}
+@media(max-width:600px){
+  .checks{gap:7px}
+  .options{gap:8px}
+  .reader{padding-inline:12px}
+  .reader button{font-size:15px;padding-inline:9px}
+  .picker>button{min-height:42px}
+  .top{padding-block:9px}
+  .shortBrief{font-size:14px}
+}

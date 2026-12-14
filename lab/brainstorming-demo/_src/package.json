@@ -1,0 +1,21 @@
+{
+  "name": "brainstorming-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "dompurify": "3.4.8",
+    "marked": "18.0.5",
+    "@fontsource-variable/dm-sans": "^5.2.0",
+    "@fontsource/dm-serif-display": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0",
+    "playwright": "^1.55.0"
+  }
+}
