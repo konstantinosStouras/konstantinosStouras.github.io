@@ -5,7 +5,7 @@
       "codebase": "brainstorming-demo",
       "runtime": "nodejs22",
       "predeploy": [
-        "node check-project.cjs"
+        "node check-project.mjs"
       ],
       "ignore": [
         "node_modules",
