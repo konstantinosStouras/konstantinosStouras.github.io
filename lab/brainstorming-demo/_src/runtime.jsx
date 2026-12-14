@@ -4,7 +4,7 @@ export const Runtime=createContext(null)
 export const useNavigate=()=>useContext(Runtime).navigate
 export const useSession=()=>useContext(Runtime)
 export const useSessionEnded=()=>false
-export const useAIModelLabel=()=>'a local simulation'
+export const useAIModelLabel=()=>'Claude Sonnet 4.6'
 export const useParams=()=>({sessionId:'local'})
 const role={uid:'p1'}
 export const useAuth=()=>({user:role})

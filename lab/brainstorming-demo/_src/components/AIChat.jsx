@@ -1,11 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import {
-  collection, addDoc, onSnapshot, orderBy, query, where, serverTimestamp,
-  doc, db, reply, drafts
-} from '../utils/db'
+import { chats, reply, drafts } from '../utils/db'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
-import { useAuth } from '../runtime'
+import { useModel } from '../runtime'
 import styles from './AIChat.module.css'
 
 // Render assistant Markdown safely: GitHub-flavoured Markdown -> HTML, then
@@ -15,15 +12,12 @@ marked.setOptions({ gfm: true, breaks: true })
 const MD_TAGS = [
   'p', 'br', 'strong', 'em', 'b', 'i', 'u', 's', 'del', 'code', 'pre',
   'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote',
-  'a', 'hr', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'hr', 'span', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
 ]
-const MD_ATTR = ['href', 'title', 'target', 'rel', 'class', 'align']
+
 function renderMarkdown(text) {
   const html = marked.parse(text || '', { async: false })
-  const clean = DOMPurify.sanitize(html, { ALLOWED_TAGS: MD_TAGS, ALLOWED_ATTR: MD_ATTR })
-  // Open any links the AI returns in a new tab so they don't navigate away
-  // from the session.
-  return clean.replace(/<a /g, '<a target="_blank" rel="noopener noreferrer" ')
+  return DOMPurify.sanitize(html, { ALLOWED_TAGS: MD_TAGS, ALLOWED_ATTR: [] })
 }
 
 /**
@@ -35,24 +29,17 @@ function renderMarkdown(text) {
  *   aiConfig   - session aiConfig object
  */
 export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
-  const { user } = useAuth()
-  const [messages, setMessages] = useState([])
-  const [labels, setLabels] = useState({})
-  useEffect(() => {
-    setMessages([])
-    setLabels({})
-    if (scope !== 'group' || !sessionId || !scopeId) return
-    return onSnapshot(doc(db, 'sessions', sessionId, 'groups', scopeId), snap => {
-      setLabels(snap.data()?.memberLabels || {})
-    }, () => setAiError('Could not load participant labels. Please reconnect.'))
-  }, [sessionId, scope, scopeId])
-  const authorLabel = uid => scope === 'group'
-    ? (/^p\d+$/i.test(labels[uid] || '') ? labels[uid].toUpperCase() : 'Participant')
-    : 'You'
-  const [input, change] = useState(drafts[scope] || '')
-  function setInput(value){ change(prev => drafts[scope] = typeof value === 'function' ? value(prev) : value) }
-  const [sending, setSending] = useState(false)
-  const [aiError, setAiError] = useState('')
+  const {chat} = useModel()
+  const messages = chat.filter(m=>m.scope===scope && m.scopeId===scopeId)
+  const {pending,error:aiError}=chats[scope]
+  const sending=!!pending
+  const authorLabel=()=>scope==='group'?'P1':'You'
+  const [,refresh]=useState(0)
+  const input=sending?'':drafts[scope]
+  function setInput(value){
+    drafts[scope]=value
+    refresh(n=>n+1)
+  }
   const [userHeight, setUserHeight] = useState(null)
   const listRef = useRef(null)
   // Whether to keep the view pinned to the latest message. Stays true while the
@@ -60,32 +47,6 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
   // new messages (or snapshot re-fires) never yank them back down mid-read.
   const stickRef = useRef(true)
   const inputRef = useRef(null)
-  const postedRef = useRef(null)
-
-  const chatPath = `sessions/${sessionId}/aiMessages`
-
-  // Listen to messages for this scope
-  useEffect(() => {
-    if (!sessionId || !scopeId) return
-    // Scoped server-side. This used to stream the session's WHOLE aiMessages
-    // collection and filter in JS, so every participant's browser held every
-    // other participant's private AI transcript — and on a 70-student session
-    // that is megabytes per tablet. The composite index already exists.
-    const q = query(
-      collection(db, chatPath),
-      where('scope', '==', scope),
-      where('scopeId', '==', scopeId),
-      orderBy('timestamp', 'asc')
-    )
-    const unsub = onSnapshot(q, snap => {
-      const msgs = snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .filter(m => m.scopeId === scopeId && m.scope === scope)
-      setMessages(msgs)
-    }, () => setAiError('Could not load the conversation. Please check your connection.'))
-    return unsub
-  }, [sessionId, scopeId, scope])
-
   // Keep the latest message in view ONLY when the user is already at the bottom.
   // Uses an instant scrollTop (not smooth scrollIntoView) so the list never
   // animates/jumps while they're reading a long reply they've scrolled up into.
@@ -118,39 +79,8 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
     const text = input.trim()
     if (!text || sending) return
 
-    setInput('')
-    setAiError('')
-    setSending(true)
-    // Sending a new message always jumps to the bottom to reveal it + the reply.
     stickRef.current = true
-
-    try {
-      // Optimistically add user message to Firestore
-      if (postedRef.current?.key !== `${scope}:${scopeId}:${text}`) {
-        const posted = await addDoc(collection(db, chatPath), {
-          role: 'user',
-          text,
-          scope,
-          scopeId,
-          authorId: user.uid,
-          authorName: authorLabel(user.uid),
-          timestamp: serverTimestamp(),
-      })
-
-      postedRef.current = { key: `${scope}:${scopeId}:${text}`, id: posted.id }
-      }
-      await reply(scope, scopeId, text)
-      postedRef.current = null
-    } catch (err) {
-      // Do not destroy what they typed. The box is cleared optimistically, so a
-      // failed call (expired provider key, provider 5xx, a callable timeout) used
-      // to take the question with it and leave no reply and no explanation.
-      console.error('AI message error:', err)
-      setInput(prev => (prev ? prev : text))
-      setAiError('The assistant did not respond — press send again.')
-    } finally {
-      setSending(false)
-    }
+    await reply(scope,scopeId,text)
   }
 
   function handleKeyDown(e) {
@@ -192,15 +122,15 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
   return (
     <div className={styles.panel}>
       <div className={styles.header}>
-        <span className={styles.title}>AI Assistant · simulated</span>
+        <span className={styles.title}>Claude Sonnet 4.6</span>
         <span className={styles.badge}>{scope}</span>
       </div>
 
-      <div className={styles.messageList} ref={listRef} onScroll={handleListScroll}>
-        {messages.length === 0 && (
+      <div aria-live="polite" className={styles.messageList} ref={listRef} onScroll={handleListScroll}>
+        {messages.length === 0 && !sending && (
           <div className={styles.empty}>
 
-            <p>Ask for a product idea, a refinement or a comparison. Replies use local examples.</p>
+            <p>Ask for an idea, share a draft for feedback or compare two concepts. Claude sees only this assistant chat.</p>
           </div>
         )}
 
@@ -228,17 +158,19 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
           </div>
         ))}
 
+        {sending && <div className={[styles.message,styles.userMsg].join(" ")}><span className={styles.userLabel}>{authorLabel()}</span><div className={styles.bubble}>{pending}</div></div>}
         {sending && (
           <div className={`${styles.message} ${styles.aiMsg}`}>
             <span className={styles.aiLabel}>AI</span>
-            <div className={`${styles.bubble} ${styles.typing}`}>
+            <div role="status" aria-label="Claude is replying" className={`${styles.bubble} ${styles.typing}`}>
               <span /><span /><span />
             </div>
           </div>
         )}
       </div>
 
-      {aiError && <p role="alert">{aiError}</p>}
+      {aiError && <p className={styles.notice} role="alert">{aiError}</p>}
+      <p className={styles.notice}>Sending shares this prompt and recent assistant chat with Anthropic. Avoid personal or confidential details.</p>
       <form className={styles.inputRow} onSubmit={sendMessage}>
         <div className={styles.inputWrap}>
           {/* Drag this top handle to resize the input (taller when dragged up) */}
@@ -251,10 +183,7 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
           >
             <div className={styles.resizeGrip} />
           </div>
-          {/* Not disabled while sending: the participant can keep typing their
-              next question while the AI is thinking. Submitting is still gated on
-              `sending` (button + handleKeyDown) so requests don't overlap. */}
-          <textarea
+          <textarea readOnly={sending} maxLength={2000}
             ref={inputRef}
             className={styles.input}
             value={input}
@@ -267,7 +196,7 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
         <button
           className={`btn-primary ${styles.sendBtn}`}
           type="submit"
-          disabled={sending || !input.trim()}
+          aria-label="Send to Claude" disabled={sending || !input.trim()}
         >
           {sending ? '...' : '→'}
         </button>

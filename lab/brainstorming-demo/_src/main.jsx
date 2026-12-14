@@ -39,7 +39,7 @@ function Matching({go}){
 }
 function Reader({index,jump,pair,change}){
   const [name,,html]=sections[index]
-  const vars={genMinutes:10,selMinutes:3,ideationMinutes:15,votingMinutes:5,ideasCarried:3,maxIdeas:5,votes:3,aiModel:'a local simulation'}
+  const vars={genMinutes:10,selMinutes:3,ideationMinutes:15,votingMinutes:5,ideasCarried:3,maxIdeas:5,votes:3,aiModel:'Claude Sonnet 4.6'}
   return <>
     <div className="reader">
       <h1>Read instructions</h1>
@@ -113,7 +113,7 @@ function App(){
   }
   return <Runtime.Provider value={{navigate,session}}>
     <header className="reader top"><a href="./">← Back to welcome</a>
-      <span>{full?'Full study · Simulated team and assistance · No payment':'Demo'} · Nothing is saved</span></header>
+      <span>{full?'Full study · Simulated team · Live AI · No payment':'Demo'} · No study data collected</span></header>
     {reader?<Reader {...{index,jump,pair,change}}/>:<>
       {!full&&<Controls {...{stage,pair,change,restart,keep,setKeep}}/>}
       <main className="experiment" key={attempt}>{screens[screen]}</main>

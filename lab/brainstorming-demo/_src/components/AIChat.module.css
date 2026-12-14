@@ -246,3 +246,12 @@
   flex-shrink: 0;
   border-radius: var(--radius);
 }
+
+.notice { font: 13px/1.35 var(--font-body); padding: 6px 14px; color: var(--muted); }
+.notice[role="alert"] { color: #962e0d; background: #fff4ea; }
+@media (max-width: 600px) {
+  .header {padding: 9px 14px}
+  .notice {padding: 4px 10px}
+  .messageList {min-height: 65px}
+  .panel {overflow-y:auto}
+}

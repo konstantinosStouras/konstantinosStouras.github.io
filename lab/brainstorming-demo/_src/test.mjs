@@ -22,7 +22,20 @@ async function page(options={}){
   p.setDefaultTimeout(9000)
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
-  p.on('request',r=>{requests.push(r.url());if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
+  // Intercept the exact gateway in regression tests so CI never spends credits.
+  const endpoint='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
+  let turn=0
+  await p.route(endpoint,async route=>{
+    const r=route.request()
+    assert.equal(r.method(),'POST')
+    const data=r.postDataJSON()
+    assert.deepEqual(Object.keys(data).sort(),['messages','scope'])
+    assert.equal(data.messages.at(-1).role,'user')
+    if(data.scope==='group')assert.equal(data.messages.length,1)
+    if(data.messages.at(-1).content==='Suggest'&&turn===1)assert.equal(data.messages.length,3)
+    await route.fulfill({json:{model:'claude-sonnet-4-6',text:++turn===1?'Pattern relay':'Another answer'}})
+  })
+  p.on('request',r=>{requests.push(r.url());if(r.url()===endpoint)return;if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
   return p
 }
 const shot=async(p,id)=>{await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);await p.screenshot({path:'../_artifacts/'+id+'.png'})}
@@ -45,13 +58,40 @@ const add=async(n,group=false)=>{
 }
 const ask=async text=>{
  let ai=p.getByPlaceholder(/Ask something/)
- await ai.fill(text);await ai.press('Enter')
+ await ai.fill(text);await ai.press('Enter');await p.locator('textarea[aria-label="Assistant message"]:not([readonly])').waitFor()
 }
 const clean=async()=>{
  assert.deepEqual(await p.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,''])
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false)
 }
 {
+await go('task')
+await pick(p,0,1)
+const url='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
+const draft=p.getByLabel('Assistant message')
+for(const [error,notice] of [['minute',/in a minute/],['day',/midnight UTC/],['provider',/unavailable/]]){
+  await p.route(url,r=>r.fulfill({json:{error}}),{times:1})
+  await ask('Please refine this idea')
+  assert.match(await p.getByRole('alert').innerText(),notice)
+  assert.equal(await draft.inputValue(),'Please refine this idea')
+}
+await ask('Please refine this idea')
+assert.equal(await draft.inputValue(),'')
+assert.equal(await p.getByRole('alert').count(),0)
+await ask('Suggest')
+await p.getByText('Another answer',{exact:true}).waitFor()
+const held=new Promise(resolve=>p.route(url,r=>{resolve(r)},{times:1}))
+await draft.fill('Pending request')
+await draft.press('Enter')
+const route=await held
+await press('Restart task')
+await route.fulfill({json:{model:'claude-sonnet-4-6',text:'Stale reply'}}).catch(()=>{})
+await p.waitForTimeout(300)
+assert.doesNotMatch(await body(p),/Stale reply|Another answer|Pending request/)
+assert.equal(await draft.inputValue(),'')
+console.log('Draft recovery, follow-up, reset during send passed')
+await p.close()
+p=await page()
 await go('study')
 await shot(p,'study')
 await press('Continue to the tour')

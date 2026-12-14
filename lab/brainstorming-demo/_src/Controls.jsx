@@ -107,6 +107,6 @@ export function Controls({stage,pair,change,restart,keep,setKeep}){
     {voting&&ballots&&<div className="lens">{members.slice(1).map(m=><p key={m.id}><b>{m.id}</b> · {m.votedFor.map(name).join(', ')}</p>)}</div>}
     {voting&&outcome&&<div className="lens" role="status"><b>If voting closed now</b> · {projected.map(name).join(' · ')}
       <p>Votes are counted in member order (here p1, p2, p3). Ties keep the order in which ideas first receive a vote in that count. The prompt describes this as random. One shared pick is enough to clear the disagreement warning.</p></div>}
-    <p className="note">{stage>0&&'Direct starts use sample ideas. '}Teammates and assistant replies are scripted. Refresh to clear your work.</p>
+    <p className="note">{stage>0&&'Direct starts use sample ideas. '}Teammates are simulated. AI messages go to Claude when you send them.</p>
   </section>
 }

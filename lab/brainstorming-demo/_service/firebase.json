@@ -1,0 +1,18 @@
+{
+  "functions": [
+    {
+      "source": "api",
+      "codebase": "brainstorming-demo",
+      "runtime": "nodejs22",
+      "predeploy": [
+        "node check-project.cjs"
+      ],
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log",
+        "*.test.js"
+      ]
+    }
+  ]
+}

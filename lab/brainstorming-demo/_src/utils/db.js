@@ -238,6 +238,10 @@ function vote(){
   }
 }
 export function reset(stage){
+  for(const scope of ['individual','group']){
+    chats[scope].controller?.abort()
+    chats[scope]={}
+  }
   store.clear()
   _idc=0
   ideaNumber=0
@@ -280,28 +284,59 @@ function afterWrite(path,me){
 export function state(){
   return {me:person('p1'),group:team(),members:rows('participants'),ideas:rows('ideas'),chat:rows('aiMessages')}
 }
-const examples=[
- ['Pattern relay','Put a hidden route on a play mat. Children reveal one segment at a time with warm palms.'],
- ['Seat stories','Print an illustration on a library seat that briefly appears after a reader stands up.'],
- ['Rehearsal wrap','A dancer can rehearse hand placement with a wrap that displays fading contact marks.'],
- ['Cup chorus','Fit café cups with matching reusable sleeves that reveal a shared puzzle as the cups warm.']
-]
+
+// Only completed exchanges from this assistant thread become model context.
+// No team chat, idea fields, ballot or survey is included in the request.
+export const endpoint='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
+export const model='claude-sonnet-4-6'
+export const chats={individual:{},group:{}}
+export function context(history,prompt){
+  const messages=history.slice(-19).map(({role,text})=>({role,content:text}))
+  messages.push({role:'user',content:prompt})
+  const bytes=new TextEncoder()
+  while(messages.length>1&&(messages[0].role!=='user'||
+    messages.reduce((sum,m)=>sum+bytes.encode(m.content).length,0)>12000))messages.shift()
+  return messages
+}
+
 export async function reply(scope,scopeId,prompt){
-  const history=rows('aiMessages').filter(m=>m.scope===scope)
-  const turn=history.filter(m=>m.role==='assistant').length
-  const [title,description]=examples[turn%examples.length]
-  const advice=[
-    'Test whether skin contact reliably warms a small swatch to 37°C. Compare it with the same swatch in sunlight.',
-    'Try a removable patch first. It lets buyers replace a worn panel while keeping the rest of the product.',
-    'Pair the colour change with a pattern so the signal also works for users who find colours hard to distinguish.'
-  ][turn%3]
-  let text='**'+title+'**\n\n'+description+' '+advice
-  if(/rank|vote|select|compare|choose|best/i.test(prompt))
-    text='Start with novelty and feasibility. Which idea needs the fewest assumptions about how warm the fabric gets? Then compare likely buyers and how clearly you can describe the benefit. '+advice
-  else if(/improve|refine|develop|test|feasib|cost|market/i.test(prompt))
-    text=advice+' Identify one buyer and one situation where seeing a temporary mark is worth paying for.'
-  else if(/combine|merge/i.test(prompt))
-    text='Could you take the user from one idea and the interaction from another? For example, combine a play mat with a costume so a warm touch reveals the next dance step.'
-  if(scope==='group')text+=' Ask each teammate which assumption they would test first.'
-  await addDoc(collection(db,root+'aiMessages'),{role:'assistant',text,scope,scopeId,timestamp:ts()})
+  const chat=chats[scope]
+  if(chat.pending||!prompt||prompt.length>2000)return
+  const controller=new AbortController()
+  chat.pending=prompt
+  chat.controller=controller
+  chat.error=''
+  const messages=context(rows('aiMessages').filter(m=>m.scope===scope&&m.scopeId===scopeId),prompt)
+  notify()
+  const timer=setTimeout(()=>controller.abort(),90000)
+  try{
+    const response=await fetch(endpoint,{
+      method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+      signal:controller.signal,headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({scope,messages})
+    })
+    const data=await response.json()
+    if(chats[scope]!==chat)return
+    if(!response.ok||data.model!==model||!data.text?.trim()){
+      chat.error=data.error==='day'?'The public AI limit has been reached. It resets at midnight UTC.':
+        data.error==='minute'?'The assistant is busy. Please try again in a minute.':
+        'Claude is unavailable. Try again shortly or continue without AI.'
+      return
+    }
+    const add=(role,text)=>store.set(root+'aiMessages/'+genId(),{
+      role,text,scope,scopeId,authorId:role==='user'?'p1':'ai',timestamp:ts()
+    })
+    add('user',prompt)
+    add('assistant',data.text)
+    drafts[scope]=''
+  }catch{
+    chat.error='No reply received. Check your connection or try again later.'
+  }finally{
+    clearTimeout(timer)
+    if(chats[scope]===chat){
+      chat.pending=null
+      chat.controller=null
+      notify()
+    }
+  }
 }
