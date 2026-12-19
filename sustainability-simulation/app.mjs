@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=540422a8e8c5';
-import { supplierEvidence } from './src/supply-performance.mjs?v=540422a8e8c5';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=540422a8e8c5';
-import { createMessageSounds } from './src/message-sounds.mjs?v=540422a8e8c5';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=540422a8e8c5';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=540422a8e8c5';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=540422a8e8c5';
-import { watchSession } from './src/session-updates.mjs?v=540422a8e8c5';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=ea0d030e9a26';
+import { supplierEvidence } from './src/supply-performance.mjs?v=ea0d030e9a26';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=ea0d030e9a26';
+import { createMessageSounds } from './src/message-sounds.mjs?v=ea0d030e9a26';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=ea0d030e9a26';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=ea0d030e9a26';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=ea0d030e9a26';
+import { watchSession } from './src/session-updates.mjs?v=ea0d030e9a26';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -326,6 +326,8 @@ function restoreWorkspaceView() {
       if (Number.isFinite(layout.width) && layout.width >= 1 && layout.width <= 10000) size.width = layout.width;
       if (Number.isFinite(layout.height) && layout.height >= 180 && layout.height <= 1600) size.height = layout.height;
       if (layout.full === true) size.full = true;
+      if (layout.half === true) size.half = true;
+      if (layout.rowStart === true) size.rowStart = true;
       panelLayouts.set(id, size);
     }
     if (Array.isArray(saved.inventoryCategories)) {
@@ -408,7 +410,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=540422a8e8c5')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=ea0d030e9a26')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -474,7 +476,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=540422a8e8c5')).testClient();
+  const client = (await import('./src/test-client.mjs?v=ea0d030e9a26')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -491,7 +493,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=540422a8e8c5')).testClient();
+      const client = (await import('./src/test-client.mjs?v=ea0d030e9a26')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -509,10 +511,15 @@ function accountControls(person = user || actor) {
 }
 const sessionCities = ["athens", "berlin", "cairo", "dubai", "lima", "lisbon", "london", "madrid", "miami", "oslo", "paris", "rome", "seoul", "sydney", "tokyo"];
 const optionalCostField = (name, label, min, placeholder) => `<label>${esc(label)}<input name="${name}" type="number" min="${min}" max="10000" step="0.01" placeholder="${placeholder}"></label>`;
-const priceFields = [['local', 'Regional starting price (€)', 285], ['export', 'International starting price (€)', 300]];
-const inventoryCostFields = [['cell', 'Opening first component unit cost (€)', 3.10], ['frame', 'Opening second component unit cost (€)', 18], ['controller', 'Opening third component unit cost (€)', 24], ['panel', 'Opening finished product unit cost (€)', 130]];
-function pricingInventoryFields() {
-  return `<div class="form-grid">${priceFields.map(([id, label, defaultValue]) => optionalCostField('price-' + id, label, 50, defaultValue)).join('')}${select('inventoryStatement', 'Inventory statement format', [['cogs', 'Cost of goods sold'], ['inventory-change', 'Purchases and change in inventory']], 'cogs')}</div><div class="form-grid">${inventoryCostFields.map(([id, label, defaultValue]) => optionalCostField('cost-' + id, label, 0, defaultValue)).join('')}</div><p class="form-note">Blank amounts keep the simulation defaults. Opening costs value starting stock only. Both statement formats use the same weighted-average ledger and report the same profit.</p>`;
+const priceFields = [['local', 'Regional starting price (€)'], ['export', 'International starting price (€)']];
+const inventoryCostFields = [['cell'], ['frame'], ['controller'], ['panel']];
+function pricingInventoryFields(productId = 'earbuds') {
+  const opening = catalog(productId);
+  const costs = Object.fromEntries(opening.suppliers.filter(s => s.id.endsWith('-circular')).map(s => [s.item, s.price]));
+  const keys = Object.keys(costs);
+  costs.panel = productId === 'earbuds' ? 13000 : keys.reduce((total, key, i) => total + costs[key] * products[productId].components[i].quantity, 0);
+
+  return `<div class="form-grid">${priceFields.map(([id, label]) => optionalCostField('price-' + id, label, 50, opening.markets.find(m => m.id === id).referencePrice / 100)).join('')}${select('inventoryStatement', 'Inventory statement format', [['cogs', 'Cost of goods sold'], ['inventory-change', 'Purchases and change in inventory']], 'cogs')}</div><div class="form-grid">${inventoryCostFields.map(([id]) => optionalCostField('cost-' + id, 'Opening unit cost (€) · ' + itemName({productId}, id), 0, costs[id] / 100)).join('')}</div><p class="form-note">Blank amounts keep the simulation defaults. Opening costs value starting stock only. Both statement formats use the same weighted-average ledger and report the same profit.</p>`;
 }
 function costOverrides(form, prefix, fields) {
   return Object.fromEntries(fields.map(([id]) => [id, form.get(prefix + id)]).filter(([, raw]) => raw != null && raw !== '').map(([id, raw]) => [id, Math.round(Number(raw) * 100)]));
@@ -603,7 +610,7 @@ function coursePanel(admin) {
 }
 function createSessionFields() { return `<div class="session-setup"><fieldset class="session-details"><legend>Session details</legend><p class="form-note">Give your class a name and a memorable session ID.</p>${field('name', 'Session name', 'Sustainability challenge', 'text', 'maxlength="120"')}${select('productId', 'Product', Object.entries(products).map(([id, p]) => [id, p.name]), 'earbuds')}<img data-product-preview src="earbuds.png" alt="Wireless Earbuds component guide" style="width:100%;height:auto">${select('sessionCity', 'Session ID', [...sessionCities.map(city => [city, city]), ['custom', 'Choose my own ID…']], 'athens')}<label data-custom-session hidden>Custom session ID<input name="customSessionId" disabled minlength="3" maxlength="32" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="e.g. london-2026" autocapitalize="none" spellcheck="false"></label><p class="form-note">Choose a city or your own ID: 3–32 letters, numbers or hyphens. IDs must be unique. Students enter this ID, then their company code when joining for the first time.</p></fieldset>${phaseFields()}<fieldset><legend>Class setup</legend><div class="form-grid">${field('days', 'Total non-training simulation days', 12, 'number', 'min="1" max="180"')}</div><label>Company names (one per line)<textarea name="companies" required rows="4">Helio Works
 Northstar Works
-Verdant Energy</textarea></label></fieldset><details class="session-advanced"><summary>Advanced settings</summary>${field('seed', 'Random seed', 42, 'number', 'min="0" max="4294967295"')}<p class="form-note">Use the same seed to repeat the starting conditions.</p>${health?.classroomAccounting ? `<div class="form-grid">${select('revenueAt', 'Recognize sales revenue at', [['receipt', 'Customer receipt'], ['dispatch', 'Dispatch']], 'receipt')}${field('corporateOverhead', 'Daily corporate overhead (€ per company)', 0, 'number', 'min="0" max="1000000" step="0.01"')}</div><p class="form-note">Customer payment is due after receipt. Corporate overhead is charged at each daily close.</p>` : ''}${health?.operatingCostSettings ? `<div class="form-grid">${field('energyOverhead', 'Additional daily energy overhead (€ per company)', 0, 'number', 'min="0" max="1000000" step="0.01"')}<label>Fixed daily depreciation (€ per company)<input name="depreciation" type="number" min="0" max="1000000" step="0.01" placeholder="20% annual default"></label></div><p class="form-note">Energy overhead adds to electricity charges. Leave depreciation blank for the 20% annual declining-balance method. A fixed charge is capped by the remaining asset value.</p>` : ''}${health?.pricingInventorySettings ? pricingInventoryFields() : ''}</details></div>`; }
+Verdant Energy</textarea></label></fieldset><details class="session-advanced"><summary>Advanced settings</summary>${field('seed', 'Random seed', 42, 'number', 'min="0" max="4294967295"')}<p class="form-note">Use the same seed to repeat the starting conditions.</p>${health?.classroomAccounting ? `<div class="form-grid">${select('revenueAt', 'Recognize sales revenue at', [['receipt', 'Customer receipt'], ['dispatch', 'Dispatch']], 'receipt')}${field('corporateOverhead', 'Daily corporate overhead (€ per company)', 0, 'number', 'min="0" max="1000000" step="0.01"')}</div><p class="form-note">Customer payment is due after receipt. Corporate overhead is charged at each daily close.</p>` : ''}${health?.operatingCostSettings ? `<div class="form-grid">${field('energyOverhead', 'Additional daily energy overhead (€ per company)', 0, 'number', 'min="0" max="1000000" step="0.01"')}<label>Fixed daily depreciation (€ per company)<input name="depreciation" type="number" min="0" max="1000000" step="0.01" placeholder="20% annual default"></label></div><p class="form-note">Energy overhead adds to electricity charges. Leave depreciation blank for the 20% annual declining-balance method. A fixed charge is capped by the remaining asset value.</p>` : ''}${health?.pricingInventorySettings ? '<div data-pricing-inventory>' + pricingInventoryFields() + '</div>' : ''}</details></div>`; }
 async function createClassroom(f) {
   const phases = defaultPhases.filter(p => f.has('include-'+p.id)).map(p => ({id:p.id, mode:f.get('mode-'+p.id)}));
   if (!phases.length) throw new Error('Select at least one phase.');
@@ -820,7 +827,7 @@ document.addEventListener('keydown', event => {
 function forthcomingEventsPanel() {
   const events = state.events.filter(e => e.status === 'pending' && e.companyId === company()?.id).sort((a, b) => a.at - b.at);
   const names = { purchaseReceipt: 'Components arrive', purchasePayment: 'Supplier payment', customerReceipt: 'Customer delivery', customerPayment: 'Customer payment', freightPayment: 'Freight payment', energy: 'Energy contract activation', shifts: 'Shift change', staff: 'Staffing change', investment: 'Investment activation', loanFunding: 'Loan funding', loanRepayment: 'Loan repayment', depositMaturity: 'Deposit maturity' };
-  return panel('', 'All pending commitments, including events beyond the session end.', table(['Time', 'Event', 'Description', 'Status'], events.map(e => [sortCell(simDate(e.at), e.at), esc(names[e.type] || e.type), esc(e.description), esc(e.blocked || (e.at > state.endHour ? 'Beyond session end' : 'Scheduled'))]), 'No forthcoming events.'));
+  return panel('', 'All pending commitments, including events beyond the session end.', table(['Time', 'Event', 'Description', 'Status'], events.map(e => [sortCell(simDate(e.at), e.at), esc(names[e.type] || e.type), esc(unitText(e.description)), esc(e.blocked || (e.at > state.endHour ? 'Beyond session end' : 'Scheduled'))]), 'No forthcoming events.'));
 }
 const businessFeeds = new Map();
 function businessFeedState() {
@@ -833,7 +840,7 @@ function businessUpdatesPanel(deliveryOnly = false) {
   feed.page = Math.min(feed.page, pages - 1);
   const selected = updates.find(n => n.id === feed.selected) || updates[feed.page * 20];
   const list = table(['Simulation time', 'Title', 'Type'], updates.slice(feed.page * 20, (feed.page + 1) * 20).map(n => [sortCell(simDate(n.hour), n.hour), button('business-note', esc(n.title), n.id, 'small'), esc(n.severity === 'warning' ? 'Attention' : n.severity === 'success' ? 'Confirmed' : 'Information')]), 'No business updates yet.', deliveryOnly ? 'delivery-notes' : 'business-updates');
-  const detail = selected ? `<article class="advice ${selected.severity === 'warning' ? 'warning' : ''}" aria-live="polite"><h3>${esc(selected.title)}</h3><p>${esc(selected.text)}</p><small>${simDate(selected.hour)} · Simulation event${selected.shipmentId ? ` · ${esc(selected.shipmentId)} · ${esc(selected.orderId)}<br>Promised: ${simDate(selected.dueAt)} · Expected: ${simDate(selected.expectedAt)} · Actual arrival: ${selected.receivedAt == null ? 'Not arrived yet' : simDate(selected.receivedAt)}` : ''}</small></article>` : '';
+  const detail = selected ? `<article class="advice ${selected.severity === 'warning' ? 'warning' : ''}" aria-live="polite"><h3>${esc(selected.title)}</h3><p>${esc(unitText(selected.text))}</p><small>${simDate(selected.hour)} · Simulation event${selected.shipmentId ? ` · ${esc(selected.shipmentId)} · ${esc(selected.orderId)}<br>Promised: ${simDate(selected.dueAt)} · Expected: ${simDate(selected.expectedAt)} · Actual arrival: ${selected.receivedAt == null ? 'Not arrived yet' : simDate(selected.receivedAt)}` : ''}</small></article>` : '';
   return panel(deliveryOnly ? 'Delivery notes' : 'Business updates', 'Automatic simulation notices. Expected arrivals are estimates; confirmed receipts use the actual arrival time.', list + `<div class="toolbar"><span class="form-note">${updates.length} notes${pages > 1 ? ` · Page ${feed.page + 1} of ${pages}` : ''}</span>${pages > 1 ? button('business-prev', 'Previous notes', '', 'small', feed.page === 0) + button('business-next', 'Next notes', '', 'small', feed.page === pages - 1) : ''}</div>` + detail);
 }
 function bankingPanel() {
@@ -885,7 +892,7 @@ function studentWorkspace(visible) {
   if (!panels.length) return '<p class="empty">Choose a tool from the left menu to open its panel here.</p>';
   return '<div class="student-panels" data-view-key="student-panels">' + panels.map(id => {
     const [label, , renderPanel] = studentPanels[id];
-    return '<section class="student-pane" data-pane-id="' + id + '" data-view-key="pane-' + id + '" aria-labelledby="pane-' + id + '"><div class="pane-title" draggable="true" title="Drag to reorder this panel"><h2 id="pane-' + id + '" tabindex="-1">' + label + '</h2><div class="pane-controls">' +
+    return '<section class="student-pane" data-pane-id="' + id + '" data-view-key="pane-' + id + '" aria-labelledby="pane-' + id + '"><div class="pane-title" title="Drag onto the left or right side to compare, or the top or bottom to stack"><h2 id="pane-' + id + '" tabindex="-1">' + label + '</h2><div class="pane-controls">' +
       '<button type="button" data-action="pane-earlier" data-id="' + id + '" aria-label="Move ' + label + ' earlier" title="Move earlier">←</button>' +
       '<button type="button" data-action="pane-later" data-id="' + id + '" aria-label="Move ' + label + ' later" title="Move later">→</button>' +
       '<button type="button" data-action="pane-wide" data-id="' + id + '" aria-label="Expand ' + label + ' to full width" title="Full width">↔</button>' +
@@ -899,6 +906,7 @@ function studentWorkspace(visible) {
 }
 function paneLayoutStyle(id) {
   const layout = panelLayouts.get(id) || {};
+  if (layout.half && !layout.full) return '--pane-width:max(280px, calc(50% - 8px));' + (layout.height ? 'height:' + layout.height + 'px;' : '');
   const full = layout.full || (!layout.width && ['production', 'finance', 'energy', 'messages'].includes(id)) || (!layout.width && id.startsWith('report-'));
   return '--pane-width:' + (full ? '100%' : (layout.width || 560) + 'px') + ';' + (layout.height ? 'height:' + layout.height + 'px;' : '');
 }
@@ -912,7 +920,7 @@ function constrainPaneSize(width, height, available) {
 }
 function updatePaneSize(pane, width, height, dimensions) {
   const id = pane.dataset.paneId, size = constrainPaneSize(width, height, pane.parentElement.clientWidth), saved = panelLayouts.get(id) || {};
-  if (dimensions !== 'height') { saved.width = size.width; saved.full = false; pane.style.setProperty('--pane-width', size.width + 'px'); }
+  if (dimensions !== 'height') { saved.width = size.width; saved.full = false; saved.half = false; pane.style.setProperty('--pane-width', size.width + 'px'); }
   if (dimensions !== 'width') { saved.height = size.height; pane.style.height = size.height + 'px'; }
   panelLayouts.set(id, saved);
 }
@@ -924,6 +932,7 @@ function reorderWorkspacePanel(id, target, after = false) {
   const container = root.querySelector('.student-panels');
   // Move existing nodes, preserving in-progress form values and focus.
   order.forEach(id => { const pane = root.querySelector('[data-pane-id="' + id + '"]'); if (pane) container.append(pane); });
+  refreshPanelRows(container);
   rememberWorkspaceView();
 }
 document.addEventListener('pointerdown', event => {
@@ -950,17 +959,101 @@ document.addEventListener('keydown', event => {
   updatePaneSize(pane, bounds.width + (event.key === 'ArrowRight' ? step : event.key === 'ArrowLeft' ? -step : 0), bounds.height + (event.key === 'ArrowDown' ? step : event.key === 'ArrowUp' ? -step : 0), handle.dataset.paneResize);
   rememberWorkspaceView();
 });
-document.addEventListener('dragstart', event => {
-  const title = event.target.closest?.('.pane-title'); if (!title) return;
-  draggingPanel = title.closest('.student-pane').dataset.paneId;
-  event.dataTransfer.setData('text/plain', draggingPanel); event.dataTransfer.effectAllowed = 'move';
+function panelDropEdge(rect, x, y, available) {
+  const band = Math.min(60, rect.height / 4);
+  if (y <= rect.top + band) return 'above';
+  if (y >= rect.bottom - band) return 'below';
+  const fraction = (x - rect.left) / rect.width;
+  if (available >= 576 && (fraction < .33 || fraction > .67)) return fraction < .5 ? 'left' : 'right';
+  return y < rect.top + rect.height / 2 ? 'above' : 'below';
+}
+function dockPanel(source, target, edge) {
+  const side = edge === 'left' || edge === 'right';
+  const after = edge === 'right' || edge === 'below';
+  for (const pane of [source, target]) {
+    const id = pane.dataset.paneId, layout = panelLayouts.get(id) || {};
+    layout.rowStart = !side || pane === (after ? target : source);
+    if (side) { layout.half = true; layout.full = false; delete layout.width; }
+    panelLayouts.set(id, layout);
+    applyPaneLayout(pane);
+  }
+  reorderWorkspacePanel(source.dataset.paneId, target.dataset.paneId, after);
+}
+function refreshPanelRows(container) {
+  if (!container?.querySelectorAll) return;
+  for (const separator of container.querySelectorAll('.pane-row-break')) separator.remove();
+  for (const pane of container.querySelectorAll('.student-pane')) {
+    if (pane.previousElementSibling && panelLayouts.get(pane.dataset.paneId)?.rowStart) {
+      const separator = document.createElement('div');
+      separator.className = 'pane-row-break';
+      pane.before(separator);
+    }
+  }
+}
+function previewPanelDrop(drag) {
+  if (drag.target) delete drag.target.dataset.drop;
+  drag.target = null;
+  let distance = Infinity;
+  for (const pane of drag.pane.parentElement.querySelectorAll('.student-pane')) {
+    if (pane === drag.pane) continue;
+    const rect = pane.getBoundingClientRect();
+    const gap = Math.hypot(Math.max(0, rect.left - drag.x, drag.x - rect.right),
+      Math.max(0, rect.top - drag.y, drag.y - rect.bottom));
+    if (gap >= distance) continue;
+    distance = gap;
+    drag.target = pane;
+    drag.edge = panelDropEdge(rect, drag.x, drag.y, pane.parentElement.clientWidth);
+  }
+  if (drag.target) drag.target.dataset.drop = drag.edge;
+}
+function scrollPanelDrag() {
+  const drag = draggingPanel;
+  if (!drag?.moving || !drag.pane.isConnected) return;
+  const delta = drag.y < 48 ? -14 : drag.y > window.innerHeight - 48 ? 14 : 0;
+  if (delta) {
+    window.scrollBy(0, delta);
+    previewPanelDrop(drag);
+  }
+  drag.frame = requestAnimationFrame(scrollPanelDrag);
+}
+function finishPanelDrag(commit) {
+  const drag = draggingPanel;
+  if (!drag) return;
+  draggingPanel = null;
+  if (drag.frame) cancelAnimationFrame(drag.frame);
+  drag.pane.classList.remove('pane-dragging');
+  if (drag.target) delete drag.target.dataset.drop;
+  if (commit && drag.moving && drag.pane.isConnected && drag.target?.isConnected) {
+    dockPanel(drag.pane, drag.target, drag.edge);
+  }
+}
+document.addEventListener('pointerdown', event => {
+  const title = event.target.closest?.('.pane-title');
+  if (!title || event.button !== 0 || !event.isPrimary || activePaneResize || draggingPanel || event.target.closest('.pane-controls')) return;
+  const pane = title.closest('.student-pane');
+  if (!pane || pane.parentElement.querySelectorAll('.student-pane').length < 2) return;
+  draggingPanel = { pane, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+  title.setPointerCapture(event.pointerId);
+  event.preventDefault();
 });
-document.addEventListener('dragover', event => { if (draggingPanel && event.target.closest?.('.student-pane')) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } });
-document.addEventListener('drop', event => {
-  const pane = event.target.closest?.('.student-pane'); if (!draggingPanel || !pane) return;
-  event.preventDefault(); reorderWorkspacePanel(draggingPanel, pane.dataset.paneId); draggingPanel = null;
+document.addEventListener('pointermove', event => {
+  const drag = draggingPanel;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag.moving && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+  drag.x = event.clientX; drag.y = event.clientY;
+  if (!drag.moving) {
+    drag.moving = true;
+    drag.pane.classList.add('pane-dragging');
+    drag.frame = requestAnimationFrame(scrollPanelDrag);
+  }
+  previewPanelDrop(drag);
 });
-document.addEventListener('dragend', () => { draggingPanel = null; });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) document.addEventListener(type, event => {
+  if (draggingPanel?.pointerId === event.pointerId) finishPanelDrag(type === 'pointerup');
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') finishPanelDrag(false);
+});
 // Preserve only ephemeral reading position, never simulation/authentication data
 // or form values. Identity comes from explicit keys, not changing row indexes.
 let renderedInteractionScope = null, renderedInteractionRoot = null;
@@ -1030,9 +1123,10 @@ function render() {
   if (!visible(page)) page = 'overview';
   const scope = interactionScope(), interaction = captureInteraction(scope);
   const titles = { workspace: 'Decision workspace', overview: c ? `Let's make progress, ${c.name.split(' ')[0]}.` : 'A classroom in motion.', orders: 'From offer to arrival.', supply: 'Keep your business moving.', production: 'Make capacity count.', finance: 'Follow the money.', energy: 'Build a better footprint.', reports: 'See the whole picture.', messages: 'Better decisions, together.', help: 'Your guide to running the business.', admin: 'Set the pace of learning.' };
-  const subtitles = { workspace: 'Open the panels you need and compare them side by side.', overview: 'Your business, at a glance. Every decision has a next step.', orders: 'Accepted terms stay with each order, from first dispatch to final payment.', supply: 'Balance availability, working capital, and the footprint of every component.', production: 'Coordinate materials, people, machines, and the hours they work.', finance: 'Cash is available money. Profit is revenue earned less costs incurred.', energy: 'Invest now. Track activation and the results over time.', reports: 'Comparable daily results, with every reporting boundary clearly marked.', messages: 'A shared space for announcements, questions, and team decisions.', help: 'Know what to check, which decisions to make, and what happens next.', admin: 'Control the shared clock, classroom access, and teaching parameters.' };
+  const subtitles = { workspace: 'Drag a panel title onto the side of another panel to compare, or its top or bottom to stack.', overview: 'Your business, at a glance. Every decision has a next step.', orders: 'Accepted terms stay with each order, from first dispatch to final payment.', supply: 'Balance availability, working capital, and the footprint of every component.', production: 'Coordinate materials, people, machines, and the hours they work.', finance: 'Cash is available money. Profit is revenue earned less costs incurred.', energy: 'Invest now. Track activation and the results over time.', reports: 'Comparable daily results, with every reporting boundary clearly marked.', messages: 'A shared space for announcements, questions, and team decisions.', help: 'Know what to check, which decisions to make, and what happens next.', admin: 'Control the shared clock, classroom access, and teaching parameters.' };
   root.innerHTML = `<div class="layout">${!admin || preview ? workspaceNavigation(admin, visible) : ''}<div class="workspace"><header class="topbar"><div class="breadcrumb">Workspace &nbsp; / &nbsp; <strong>${pages[page] || "Decision workspace"}</strong></div><div class="top-actions">${user?.role === 'instructor' ? button('sessions', 'All sessions', '', 'small') : ''}${accountControls(actor)}</div></header>${testRoom ? `<div class="mode-banner"><span><strong>Saved test session</strong> · ${esc(actor.name)} · Saved in this browser profile. Close tabs and return later; delete only when finished.</span>${admin ? button('test-students', 'Open test student tabs') + button('test-end', 'Delete test session') : ''}${button('test-leave', 'Leave test')}</div>` : solo ? `<div class="mode-banner"><span><strong>Solo sandbox</strong> · ${solo.isTest ? 'Private test round · changes are discarded when you leave.' : 'Saved in this browser. Switch roles to rehearse; no other people are connected.'}</span>${button('switch-solo', admin ? 'Play a company' : 'Instructor view')}</div>` : health?.demo ? '<div class="mode-banner"><span><strong>Local classroom demo</strong> · Synthetic accounts share durable server state. Demo sign-in is enabled on this computer.</span></div>' : ''}<main id="content" class="content">${connectionNotice()}${coursePanel(admin)}<div class="page-heading"><div><div class="eyebrow">${esc(state.name)}${c ? ` &nbsp; / &nbsp; ${esc(c.name)}` : ''}</div><h1 tabindex="-1">${esc(titles[page])}</h1><p>${subtitles[page]}</p></div>${page === 'admin' ? '' : `<div class="timebox">${shiftIndicator()}<span class="badge ${state.status === 'running' ? '' : 'amber'}">● ${esc(state.status)}</span><strong>${simDate(state.hour)} · simulation</strong><small>Day ${Math.floor(state.hour / 24) + 1} · ends ${simDate(state.endHour)}</small></div>`}</div>${state.status === 'completed' ? `<div class="advice warning"><strong>Session complete. ${state.events.filter(e => e.status === 'pending').length} scheduled events remain.</strong>${admin ? (state.course ? 'Phase durations are fixed. Pending events are preserved beyond the cutoff.' : 'Pending deliveries, payments, and investments are preserved. The instructor can extend the end date to settle them.') : 'Final reports and CSV downloads remain available. New decisions are disabled.'}</div>` : ''}${admin ? `<div class="toolbar instructor-toolbar control-toolbar" aria-label="Instructor controls">${select('preview', 'Company preview · read-only', [['', 'All companies'], ...state.companies.map(x => [x.id, x.name])], preview || '')}<nav class="instructor-links" aria-label="Instructor pages">${button('nav', 'Session control', 'admin', 'small')}${button('nav', 'Class overview', 'overview', 'small')}${button('nav', 'Reports', 'reports', 'small')}${button('nav', 'Messages', 'messages', 'small')}</nav></div>` : ''}${!admin && !solo && !testRoom ? `<div class="toolbar" aria-label="Classroom access">${button('join', 'Join another class', '', 'small')}${button('sessions', 'Switch session', '', 'small')}</div>` : ''}${page === "workspace" ? studentWorkspace(visible) : pageBody()}<div class="footer-note">${button('nav', 'Help & guide', 'help', 'small')}<p>All amounts are simulated EUR · Emissions in kg CO₂e · Simulation dates use UTC · Live state at ${simDate(state.hour)} · Model v${state.schema}</p></div></main></div></div>`;
   for (const pane of root.querySelectorAll?.('.student-pane') || []) applyPaneLayout(pane);
+  refreshPanelRows(root.querySelector?.('.student-panels'));
   rememberWorkspaceView();
   const pending = !solo && !testRoom && sessionStorage.getItem(`studio-pending:${backend}:${actor.id}:${sessionId}`);
   if (pending && !busy) root.querySelector('#content').insertAdjacentHTML('afterbegin', `<div id="pending-decision" class="advice warning"><strong>A decision is awaiting confirmation.</strong>The response was interrupted. Retry with the same request key to confirm the outcome safely. ${button('retry-decision', 'Retry pending decision', '', 'small')}</div>`);
@@ -1106,11 +1200,11 @@ document.addEventListener('keydown', event => {
 
 function pendingEvents(limit = 6) {
   const events = state.events.filter(e => e.status === 'pending' && (!company() || e.companyId === company().id)).sort((a, b) => a.at - b.at).slice(0, limit);
-  return events.length ? `<div class="timeline">${events.map(e => `<div class="timeline-item"><strong>${esc(e.description)}</strong><small>${simDate(e.at)} · ${e.blocked ? esc(e.blocked) : 'Scheduled'}</small></div>`).join('')}</div>` : '<p class="empty">No pending events. Your next decision starts here.</p>';
+  return events.length ? `<div class="timeline">${events.map(e => `<div class="timeline-item"><strong>${esc(unitText(e.description))}</strong><small>${simDate(e.at)} · ${e.blocked ? esc(e.blocked) : 'Scheduled'}</small></div>`).join('')}</div>` : '<p class="empty">No pending events. Your next decision starts here.</p>';
 }
 function overviewPage() {
   const c = company(), open = total(c.orders, 'remaining'), inbound = total(c.purchases.filter(p => p.receivedAt === null), 'qty');
-  return `<div class="metrics">${metric('Available cash', money(c.accounts.cash), 'Live · excludes locked deposits', 'finance')}${metric('Cumulative net profit', money(c.profit), 'Recognised revenue plus interest income, less costs', 'reports')}${metric('Ready to ship', number(c.inventory.panel.qty), `${number(open)} units in open orders`, 'supply')}${metric('Carbon footprint', `${number(c.emissions / 1000)} t`, 'Cumulative operational kg CO₂e / 1,000', 'energy')}</div><div class="split">${panel('Business performance', `Cumulative net profit · EUR · daily closes through ${state.snapshots.length ? simDate(state.snapshots.at(-1).hour) : 'no completed day'}`, chart('profit', 'EUR'), button('nav', 'All reports ↗', 'reports', 'small'))}${panel('Up next', 'Accepted decisions, scheduled outcomes', pendingEvents(4), button('events', 'View all', '', 'small'))}</div><div class="advice"><strong>${open > c.inventory.panel.qty ? 'Demand is ahead of your available stock.' : 'Your next move matters.'}</strong>${open > c.inventory.panel.qty ? `You have ${number(open)} units still to dispatch and ${number(c.inventory.panel.qty)} ready. Check material availability and production capacity before promising faster delivery.` : `Production is currently limited by: ${esc(c.lastBottleneck)}. Review your open orders, then compare the cost and carbon of your next shipment.`}</div><div class="grid2">${panel('Order journey', 'Cumulative units · dispatch is not customer receipt', `<div class="flow"><div><strong>${number(c.demandUnits)}</strong><span>Ordered</span></div><div><strong>${number(c.dispatched)}</strong><span>Dispatched</span></div><div><strong>${number(c.received)}</strong><span>Received</span></div></div>${table(['Latest order', 'Remaining', 'Promised'], c.orders.filter(o => o.remaining).slice(-3).reverse().map(o => [sortCell(esc(o.id), o.createdAt), sortCell(`${o.remaining} units`, o.remaining), sortCell(simDate(o.dueAt), o.dueAt)]), 'No open orders yet.')}`, button('nav', 'Manage orders ↗', 'orders', 'small'))}${panel('Decision feedback', 'The cause, the consequence, and when it happened', `<div class="timeline">${c.notices.slice(-3).reverse().map(n => `<div class="timeline-item"><strong>${esc(n.text)}</strong><small>${simDate(n.hour)} · ${esc(n.kind)}</small></div>`).join('') || '<p class="empty">Make a decision to see its feedback here.</p>'}</div>`)}</div>`;
+  return `<div class="metrics">${metric('Available cash', money(c.accounts.cash), 'Live · excludes locked deposits', 'finance')}${metric('Cumulative net profit', money(c.profit), 'Recognised revenue plus interest income, less costs', 'reports')}${metric('Ready to ship', number(c.inventory.panel.qty), `${number(open)} units in open orders`, 'supply')}${metric('Carbon footprint', `${number(c.emissions / 1000)} t`, 'Cumulative operational kg CO₂e / 1,000', 'energy')}</div><div class="split">${panel('Business performance', `Cumulative net profit · EUR · daily closes through ${state.snapshots.length ? simDate(state.snapshots.at(-1).hour) : 'no completed day'}`, chart('profit', 'EUR'), button('nav', 'All reports ↗', 'reports', 'small'))}${panel('Up next', 'Accepted decisions, scheduled outcomes', pendingEvents(4), button('events', 'View all', '', 'small'))}</div><div class="advice"><strong>${open > c.inventory.panel.qty ? 'Demand is ahead of your available stock.' : 'Your next move matters.'}</strong>${open > c.inventory.panel.qty ? `You have ${number(open)} units still to dispatch and ${number(c.inventory.panel.qty)} ready. Check material availability and production capacity before promising faster delivery.` : `Production is currently limited by: ${esc(c.lastBottleneck)}. Review your open orders, then compare the cost and carbon of your next shipment.`}</div><div class="grid2">${panel('Order journey', 'Cumulative units · dispatch is not customer receipt', `<div class="flow"><div><strong>${number(c.demandUnits)}</strong><span>Ordered</span></div><div><strong>${number(c.dispatched)}</strong><span>Dispatched</span></div><div><strong>${number(c.received)}</strong><span>Received</span></div></div>${table(['Latest order', 'Remaining', 'Promised'], c.orders.filter(o => o.remaining).slice(-3).reverse().map(o => [sortCell(esc(o.id), o.createdAt), sortCell(`${o.remaining} units`, o.remaining), sortCell(simDate(o.dueAt), o.dueAt)]), 'No open orders yet.')}`, button('nav', 'Manage orders ↗', 'orders', 'small'))}${panel('Decision feedback', 'The cause, the consequence, and when it happened', `<div class="timeline">${c.notices.slice(-3).reverse().map(n => `<div class="timeline-item"><strong>${esc(unitText(n.text))}</strong><small>${simDate(n.hour)} · ${esc(n.kind)}</small></div>`).join('') || '<p class="empty">Make a decision to see its feedback here.</p>'}</div>`)}</div>`;
 }
 function instructorOverview() {
   return `<div class="metrics">${metric('Participating companies', state.companies.length, 'Shared scenario and clock', 'overview')}${metric('Completed days', state.snapshots.length, 'Immutable daily snapshots', 'reports')}${metric('Pending outcomes', state.events.filter(e => e.status === 'pending').length, 'Includes payments and arrivals', 'orders')}${metric('Session duration', `${number(state.endHour / 24)} days`, `${number(Math.max(0, state.endHour - state.hour))} h remaining`, 'admin')}</div>${panel('Company comparison', 'Live values · select a company above for read-only preview', table(['Company', 'Cash', 'Net profit', 'Ready stock', 'Open units', ''], state.companies.map(c => [esc(c.name), sortCell(money(c.cash), c.cash), sortCell(money(c.profit), c.profit), c.inventory, c.openUnits, button('preview', 'Preview', c.id, 'small')])))}<div class="grid2">${panel('Net profit over time', 'Cumulative EUR · daily close', chart('profit', 'EUR'))}${panel('Carbon over time', 'Cumulative kg CO₂e · daily close', chart('emissions', 'kg CO₂e'))}</div>`;
@@ -1129,7 +1223,7 @@ function shipmentsPanel(embedded = false) {
 }
 function dispatchAssistantPanel() {
   const c = company();
-  return `${panel('Dispatch assistant', 'FIFO · cheapest feasible route, with a buffer for delay', `<p class="form-note">${esc(c.autoStatus.delivery || 'Not installed.')}</p>`)}`;
+  return `${panel('Dispatch assistant', 'FIFO · cheapest feasible route, with a buffer for delay', `<p class="form-note">${esc(unitText(c.autoStatus.delivery || 'Not installed.'))}</p>`)}`;
 }
 function ordersPage() {
   return offersPanel() + ordersPanel() + shipmentsPanel() + dispatchAssistantPanel() + businessUpdatesPanel(true);
@@ -1234,13 +1328,13 @@ function inventoryStatementLines(company) {
 }
 function financePage() {
   const c = company(), a = c.accounts;
-  return `<div class="metrics">${metric('Available cash', money(a.cash), 'Live bank balance', 'finance')}${metric('Cumulative net profit', money(c.profit), 'Includes depreciation & accrued costs', 'reports')}${metric('Receivables', money(a.receivable), 'Recognized revenue awaiting payment', 'orders')}${metric('Debt & payables', money(-(a.debt || 0) - (a.payable || 0) - (a.interestPayable || 0) - (a.overheadPayable || 0)), 'Includes outstanding obligations', 'finance')}</div><div class="grid2">${panel('Finance your next decision', 'Compare funding dates and repayment schedules.', `<p class="form-note">Bullet loans: 9% simple annual interest. Annuity loans: 8% annual interest with weekly payments. Deposits: 4% simple annual interest. This is a teaching model, not a bank product.</p><div class="toolbar">${button('loan', 'Request bullet loan', '', 'primary', !permitted('finance'))}${button('annuity', 'Request annuity loan', '', '', !permitted('finance'))}${button('deposit', 'Place deposit', '', '', !permitted('finance'))}</div><div class="value-list"><div><span>Inventory at cost</span><strong>${money(a.inventory)}</strong></div><div><span>Purchased goods in transit</span><strong>${money(a.inbound)}</strong></div><div><span>Inventory value in transit</span><strong>${money(a.transit)}</strong></div><div><span>Locked term deposits</span><strong>${money(a.deposits)}</strong></div></div>`)}${panel('Income statement', `Cumulative · live through ${simDate(state.hour)}`, `<div class="value-list"><div><span>Revenue earned at ${state.accounting?.revenueAt === 'dispatch' ? 'dispatch' : 'customer receipt'}</span><strong>${money(-a.revenue)}</strong></div>${inventoryStatementLines(c)}<div><span>Operating costs & depreciation</span><strong>${money(a.expense)}</strong></div>${expenseBreakdown(c.ledger)}<div><span>Interest income</span><strong>${money(-a.interestIncome)}</strong></div><div><span>Net profit</span><strong>${money(c.profit)}</strong></div></div>`)}</div>${panel('Scheduled cash movements', 'Committed events only. Excludes future trading, recurring costs, and payments not yet scheduled by receipt.', table(['Simulation time', 'Event', 'Cash movement', 'Status'], c.forecast.map(f => [sortCell(simDate(f.hour), f.hour), esc(f.description), sortCell(exactMoney(f.amount), f.amount), f.blocked ? esc(f.blocked) : 'Scheduled'])))}${panel('Finance contracts', 'Outstanding loans and locked deposits remain visible at the session end.', table(['Contract', 'Principal', 'Interest at maturity', 'Funding / placement', 'Completion'], [...c.loans.map(l => [esc(l.id), sortCell(money(l.amount), l.amount), sortCell(exactMoney(l.interest), l.interest), sortCell(l.fundedAt === null ? 'Pending funding' : simDate(l.fundedAt), l.fundedAt), sortCell(l.paidAt === null ? 'Repayment pending' : simDate(l.paidAt), l.paidAt)]), ...c.deposits.map(d => [esc(d.id), sortCell(money(d.amount), d.amount), sortCell(exactMoney(d.interest), d.interest), sortCell(simDate(d.placedAt), d.placedAt), sortCell(d.maturedAt === null ? `Due ${simDate(d.placedAt + d.term)}` : simDate(d.maturedAt), d.maturedAt ?? d.placedAt + d.term)])]))}${panel('Transaction journal', 'Double-entry ledger · debits positive, credits negative · all values EUR', `<details data-view-key="ledger-entries"><summary>Show latest 100 entries (${c.ledger.length} total)</summary>${table(['Time', 'Description', 'Postings'], c.ledger.slice(-100).reverse().map(l => [sortCell(simDate(l.hour), l.hour), esc(l.description), sortCell(Object.entries(l.lines).map(([k, v]) => `${esc(k)}: ${exactMoney(v)}`).join('<br>'), Object.keys(l.lines)[0])]))}</details>`, button('ledger-csv', 'Export ledger', '', 'small'))}`;
+  return `<div class="metrics">${metric('Available cash', money(a.cash), 'Live bank balance', 'finance')}${metric('Cumulative net profit', money(c.profit), 'Includes depreciation & accrued costs', 'reports')}${metric('Receivables', money(a.receivable), 'Recognized revenue awaiting payment', 'orders')}${metric('Debt & payables', money(-(a.debt || 0) - (a.payable || 0) - (a.interestPayable || 0) - (a.overheadPayable || 0)), 'Includes outstanding obligations', 'finance')}</div><div class="grid2">${panel('Finance your next decision', 'Compare funding dates and repayment schedules.', `<p class="form-note">Bullet loans: 9% simple annual interest. Annuity loans: 8% annual interest with weekly payments. Deposits: 4% simple annual interest. This is a teaching model, not a bank product.</p><div class="toolbar">${button('loan', 'Request bullet loan', '', 'primary', !permitted('finance'))}${button('annuity', 'Request annuity loan', '', '', !permitted('finance'))}${button('deposit', 'Place deposit', '', '', !permitted('finance'))}</div><div class="value-list"><div><span>Inventory at cost</span><strong>${money(a.inventory)}</strong></div><div><span>Purchased goods in transit</span><strong>${money(a.inbound)}</strong></div><div><span>Inventory value in transit</span><strong>${money(a.transit)}</strong></div><div><span>Locked term deposits</span><strong>${money(a.deposits)}</strong></div></div>`)}${panel('Income statement', `Cumulative · live through ${simDate(state.hour)}`, `<div class="value-list"><div><span>Revenue earned at ${state.accounting?.revenueAt === 'dispatch' ? 'dispatch' : 'customer receipt'}</span><strong>${money(-a.revenue)}</strong></div>${inventoryStatementLines(c)}<div><span>Operating costs & depreciation</span><strong>${money(a.expense)}</strong></div>${expenseBreakdown(c.ledger)}<div><span>Interest income</span><strong>${money(-a.interestIncome)}</strong></div><div><span>Net profit</span><strong>${money(c.profit)}</strong></div></div>`)}</div>${panel('Scheduled cash movements', 'Committed events only. Excludes future trading, recurring costs, and payments not yet scheduled by receipt.', table(['Simulation time', 'Event', 'Cash movement', 'Status'], c.forecast.map(f => [sortCell(simDate(f.hour), f.hour), esc(unitText(f.description)), sortCell(exactMoney(f.amount), f.amount), f.blocked ? esc(f.blocked) : 'Scheduled'])))}${panel('Finance contracts', 'Outstanding loans and locked deposits remain visible at the session end.', table(['Contract', 'Principal', 'Interest at maturity', 'Funding / placement', 'Completion'], [...c.loans.map(l => [esc(l.id), sortCell(money(l.amount), l.amount), sortCell(exactMoney(l.interest), l.interest), sortCell(l.fundedAt === null ? 'Pending funding' : simDate(l.fundedAt), l.fundedAt), sortCell(l.paidAt === null ? 'Repayment pending' : simDate(l.paidAt), l.paidAt)]), ...c.deposits.map(d => [esc(d.id), sortCell(money(d.amount), d.amount), sortCell(exactMoney(d.interest), d.interest), sortCell(simDate(d.placedAt), d.placedAt), sortCell(d.maturedAt === null ? `Due ${simDate(d.placedAt + d.term)}` : simDate(d.maturedAt), d.maturedAt ?? d.placedAt + d.term)])]))}${panel('Transaction journal', 'Double-entry ledger · debits positive, credits negative · all values EUR', `<details data-view-key="ledger-entries"><summary>Show latest 100 entries (${c.ledger.length} total)</summary>${table(['Time', 'Description', 'Postings'], c.ledger.slice(-100).reverse().map(l => [sortCell(simDate(l.hour), l.hour), esc(l.description), sortCell(Object.entries(l.lines).map(([k, v]) => `${esc(k)}: ${exactMoney(v)}`).join('<br>'), Object.keys(l.lines)[0])]))}</details>`, button('ledger-csv', 'Export ledger', '', 'small'))}`;
 }
 function energyPage(mode = 'all') {
   const c = company(), pendingEnergy = state.events.find(e => e.companyId === c.id && e.type === 'energy' && e.status === 'pending');
   const pendingProvider = pendingEnergy && (pendingEnergy.data.terms || state.catalog.energy.find(e => e.id === pendingEnergy.data.energyId));
   const energyOptions = state.catalog.energy.filter(e => e.enabled || e.id === c.energy || e.id === pendingEnergy?.data.energyId).map(e => e.id === c.energy && c.energyTerms ? { ...e, ...c.energyTerms } : e.id === pendingEnergy?.data.energyId && pendingEnergy.data.terms ? { ...e, ...pendingEnergy.data.terms } : e);
-  const html = `${pendingEnergy ? `<div class="advice"><strong>Switch to ${esc(pendingProvider?.name || pendingEnergy.data.energyId)} pending.</strong>Effective ${simDate(pendingEnergy.at)}. Your current contract remains active until then; another switch cannot be placed while this one is pending.</div>` : ''}<div class="advice"><strong>Carbon information and demand effects are separate.</strong>Carbon is always measured. Customer preference for lower carbon is currently <b>${state.effects.carbonDemand ? 'enabled' : 'disabled'}</b>. A new energy contract changes future production; existing inventory keeps its embodied footprint.</div>${panel('Choose your electricity', 'Tariffs are EUR/kWh by 8-hour shift. Standing charge is EUR/day.', table(['Provider', '12am–8am / 8am–4pm / 4pm–12am', 'Standing charge', 'Switch fee / delay', 'kg CO₂e/kWh', ''], energyOptions.map(e => [esc(e.name), sortCell(e.rates.map(r => exactMoney(r)).join(' / '), e.rates[0]), sortCell(exactMoney(e.daily), e.daily), sortCell(`${money(e.fee)} / ${e.delay} h`, e.fee), sortCell(precise(e.carbon), e.carbon), e.id === c.energy ? '<span class="badge">Current contract</span>' : e.id === pendingEnergy?.data.energyId ? '<span class="badge amber">Switch pending</span>' : button('energy-switch', 'Switch', e.id, 'small', !permitted('energy') || !!pendingEnergy)])))}<div class="grid3">${Object.entries(INVESTMENTS).map(([key, inv]) => { const contract = c.investments.filter(x => x.kind === key).at(-1), active = contract?.activeAt !== null && contract?.activeAt !== undefined; return `<section class="panel investment"><div class="invest-icon">${icon(key === 'efficiency' ? 'energy' : 'production')}</div><h2>${esc(inv.name)}</h2><p>${({ delivery: 'Dispatch oldest orders using the cheapest route that can meet the promise, with a delay buffer.', purchasing: 'Reorder components hourly when stock plus incoming supply reaches your policy threshold.', machine: 'Add six units per hour of machine capacity. Materials and staff still limit output.', warehouse: 'Expand every stock location by 50%. Reduce pressure on storage space.', efficiency: 'Reduce production electricity per unit by 25% after commissioning.' })[key]}</p><div class="price">${money(inv.cost)}</div><p>${inv.delay} h to activate · prepaid<br>${contract ? (active ? `Active since ${simDate(contract.activeAt)}` : 'Installation pending') : 'Not installed'}</p>${button('invest', contract && !active ? 'Pending' : active && !['machine', 'warehouse'].includes(key) ? 'Active' : 'Invest', key, 'small', !permitted('investments') || (contract && (!active || !['machine', 'warehouse'].includes(key))))}</section>`; }).join('')}</div>${panel('Research & market presence', 'Daily recurring budgets · diminishing quality and marketing effects.', `<div class="value-list"><div><span>Quality multiplier</span><strong>${c.quality.toFixed(3)}</strong></div><div><span>Daily research</span><strong>${money(c.research)}</strong></div><div><span>Daily marketing</span><strong>${money(c.marketing)}</strong></div></div>${button('budget', 'Edit daily budgets', '', '', !permitted('investments'))}`)}`;
+  const html = `${pendingEnergy ? `<div class="advice"><strong>Switch to ${esc(pendingProvider?.name || pendingEnergy.data.energyId)} pending.</strong>Effective ${simDate(pendingEnergy.at)}. Your current contract remains active until then; another switch cannot be placed while this one is pending.</div>` : ''}<div class="advice"><strong>Carbon information and demand effects are separate.</strong>Carbon is always measured. Customer preference for lower carbon is currently <b>${state.effects.carbonDemand ? 'enabled' : 'disabled'}</b>. A new energy contract changes future production; existing inventory keeps its embodied footprint.</div>${panel('Choose your electricity', 'Tariffs are EUR/kWh by 8-hour shift. Standing charge is EUR/day.', table(['Provider', '12am–8am / 8am–4pm / 4pm–12am', 'Standing charge', 'Switch fee / delay', 'kg CO₂e/kWh', ''], energyOptions.map(e => [esc(e.name), sortCell(e.rates.map(r => exactMoney(r)).join(' / '), e.rates[0]), sortCell(exactMoney(e.daily), e.daily), sortCell(`${money(e.fee)} / ${e.delay} h`, e.fee), sortCell(precise(e.carbon), e.carbon), e.id === c.energy ? '<span class="badge">Current contract</span>' : e.id === pendingEnergy?.data.energyId ? '<span class="badge amber">Switch pending</span>' : button('energy-switch', 'Switch', e.id, 'small', !permitted('energy') || !!pendingEnergy)])))}<div class="grid3">${Object.entries(INVESTMENTS).map(([key, inv]) => { const contract = c.investments.filter(x => x.kind === key).at(-1), active = contract?.activeAt !== null && contract?.activeAt !== undefined; return `<section class="panel investment"><div class="invest-icon">${icon(key === 'efficiency' ? 'energy' : 'production')}</div><h2>${esc(unitText(inv.name))}</h2><p>${({ delivery: 'Dispatch oldest orders using the cheapest route that can meet the promise, with a delay buffer.', purchasing: 'Reorder components hourly when stock plus incoming supply reaches your policy threshold.', machine: 'Add six units per hour of machine capacity. Materials and staff still limit output.', warehouse: 'Expand every stock location by 50%. Reduce pressure on storage space.', efficiency: 'Reduce production electricity per unit by 25% after commissioning.' })[key]}</p><div class="price">${money(inv.cost)}</div><p>${inv.delay} h to activate · prepaid<br>${contract ? (active ? `Active since ${simDate(contract.activeAt)}` : 'Installation pending') : 'Not installed'}</p>${button('invest', contract && !active ? 'Pending' : active && !['machine', 'warehouse'].includes(key) ? 'Active' : 'Invest', key, 'small', !permitted('investments') || (contract && (!active || !['machine', 'warehouse'].includes(key))))}</section>`; }).join('')}</div>${panel('Research & market presence', 'Daily recurring budgets · diminishing quality and marketing effects.', `<div class="value-list"><div><span>Quality multiplier</span><strong>${c.quality.toFixed(3)}</strong></div><div><span>Daily research</span><strong>${money(c.research)}</strong></div><div><span>Daily marketing</span><strong>${money(c.marketing)}</strong></div></div>${button('budget', 'Edit daily budgets', '', '', !permitted('investments'))}`)}`;
   const split = html.indexOf('<div class="grid3">');
   return mode === 'suppliers' ? html.slice(0, split) : mode === 'investments' ? html.slice(split) : html;
 }
@@ -1255,6 +1349,15 @@ function reportValue(value, unit) {
     ? {minimumFractionDigits:2,maximumFractionDigits:2}
     : {maximumFractionDigits:4}).format(value);
 }
+// Keep historical command records intact while presenting product-neutral messages.
+function unitText(text) {
+  return typeof text === 'string' ? text.replace(/\bmodules\b/g, 'units') : text;
+}
+function reorderDefaults(id) {
+  const supplier = state.catalog.suppliers.find(s => s.item === id && s.enabled);
+  const perUnit = productionRecipe(state)[id], lot = supplier?.lot || 1;
+  return { point: 250 * perUnit, qty: Math.max(supplier?.min || 1, Math.ceil(300 * perUnit / lot) * lot) };
+}
 function helpPage() {
   const recipe = Object.entries(productionRecipe(state)).map(([key, qty]) => `${number(qty)} × ${esc(itemName(state, key))}`).join(' + ');
   const section = (id, title, body) => `<details class="help-section" data-view-key="help-${id}"><summary>${title}</summary><div class="help-section-body">${body}</div></details>`;
@@ -1262,7 +1365,7 @@ function helpPage() {
     ${section('team', 'Team responsibilities and planning', '<p>Coordinate purchasing, inventory, production, deliveries and sales around one shared demand plan. Agree who checks each area, share changes in Messages and review the consequences together.</p><ul><li><strong>Purchasing:</strong> plan component orders from expected sales, current stock and supplier lead times.</li><li><strong>Inventory:</strong> monitor shortages and keep a sensible safety stock without tying up excessive cash.</li><li><strong>Production:</strong> choose shifts and capacity that match available materials and delivery commitments.</li><li><strong>Deliveries:</strong> prioritize customer deadlines and compare feasible transport routes.</li><li><strong>Sales:</strong> offer prices, quantities and promises the company can fulfil in each market.</li><li><strong>Analysis and planning:</strong> compare demand, competitor results, cash and profit; review funding needs and revise the plan before advancing time.</li></ul>')}
     ${section('clock', 'The clock, decisions and pending outcomes', '<p>The date at the top of the workspace is simulation time (UTC). While paused, you can still submit decisions, but production, deliveries and scheduled changes wait for the clock to advance.</p><p>A confirmation tells you whether a decision takes effect now or creates a future event. Check activation dates before relying on a new shift, worker, machine or energy contract. Accepted contracts retain their terms; there is no cancellation of committed contracts.</p><p>Open several panels to compare information. The highlighted sidebar button follows the selected panel. Use the × in a panel header to close it.</p>')}
     ${section('orders', 'Sales offers, orders and transport', '<p><strong>Sales offers:</strong> set price, minimum/maximum order quantity, delivery promise, payment terms and whether to accept new orders. Edits affect future orders; they do not rewrite existing promises. Demand is allocated every six simulation hours, influenced by price, delivery, payment, satisfaction, quality, marketing and enabled carbon preferences.</p><p><strong>Dispatch:</strong> choose an order, quantity and transport route. Partial shipments are allowed, and each shipment pays its own fixed freight fee. Dispatch reduces finished stock; customer receipt happens later.</p><p>The form shows hours remaining and each route’s arrival margin. Green means before the deadline; red means after it. Also check the margin with the full carrier delay. Arrival more than 24 hours early can incur a small satisfaction penalty, so green does not always mean ideal. Compare freight cost and carbon after checking feasibility.</p><p>Click a table heading for decreasing ▼, then increasing ▲, then original order. Sort <strong>Order / market</strong> increasing for the oldest order; sort <strong>Promised arrival</strong> increasing for the earliest deadline.</p>')}
-    ${section('supply', 'Inventory, suppliers and replenishment', `<p><strong>This session’s recipe:</strong> ${recipe} per finished module.</p><p>Inventory shows stock, capacity, material requirements and incoming purchases. The limiting component determines how much you can assemble. Buying more of another component does not remove that bottleneck.</p><p>Compare unit price, fixed order fee, lead time, reliability, carbon, minimum quantity, lot size and payment terms. Supplier stock is shared across companies. A purchase commits you to a payable; components become usable on receipt and payment follows the accepted term.</p><p>After installing the replenishment assistant, set a supplier, reorder point and order quantity for each component. It checks stock plus incoming supply hourly. Review its status when credit, stock, capacity or permissions block a purchase.</p>`)}
+    ${section('supply', 'Inventory, suppliers and replenishment', `<p><strong>This session’s recipe:</strong> ${recipe} per ${esc(itemName(state, 'panel'))}.</p><p>Inventory shows stock, capacity, material requirements and incoming purchases. The limiting component determines how much you can assemble. Buying more of another component does not remove that bottleneck.</p><p>Compare unit price, fixed order fee, lead time, reliability, carbon, minimum quantity, lot size and payment terms. Supplier stock is shared across companies. A purchase commits you to a payable; components become usable on receipt and payment follows the accepted term.</p><p>After installing the replenishment assistant, set a supplier, reorder point and order quantity for each component. It checks stock plus incoming supply hourly. Review its status when credit, stock, capacity or permissions block a purchase.</p>`)}
     ${section('production', 'Production, staffing and investments', '<p>Each assembly line supports 6 units/hour; each worker supports 2 units/hour. Actual output is constrained by machines, workers, materials, warehouse space and available cash.</p><p>Choose the 00–08, 08–16 and 16–24 shifts. Schedule changes take effect at the next eight-hour boundary. Active-shift wages are paid even if materials run out. Staffing changes take 48 hours; a new assembly line takes 72 hours.</p><p>Investments can add capacity, warehouse space, energy efficiency or automation. They cost cash now and become usable after installation. Adding a machine will not help if materials or workers remain the bottleneck.</p><p>The dispatch assistant works on the oldest open order and selects a low-cost route that can meet the promise with a delay buffer. Check its next-action explanation rather than assuming installation means immediate dispatch.</p>')}
     ${section('energy', 'Energy, carbon, research and marketing', '<p>Compare electricity tariffs by shift, daily standing charges, switching fees, activation delays and carbon intensity. A new energy contract changes future production. Existing stock retains its embodied carbon.</p><p>Operational carbon includes received components and inbound transport, production electricity and outbound freight. Lower-carbon choices can affect customer demand when the instructor enables that preference.</p><p>Daily research gradually improves quality; daily marketing influences demand. Both create recurring costs. Review capacity before increasing demand, and compare the benefit with the cash commitment.</p>')}
     ${section('finance', 'Cash, profit, payments and financing', `<p><strong>Cash and profit are different.</strong> This session recognizes sales at ${state.accounting?.revenueAt === 'dispatch' ? 'dispatch' : 'customer receipt'}. Customer payment still follows actual receipt plus the accepted payment term. A shipped order can therefore be unpaid.</p><p>Finance separates receivables, supplier payables, debt, stock and locked deposits. Scheduled cash movements include committed events only, not all future wages, overhead or new trading. The transaction journal explains each posting.</p><p>Bullet loans fund after 24 hours; annuity loans after 48 hours. Review repayment dates and interest before borrowing. Term deposits lock cash until maturity with no early withdrawal. Keep enough liquidity for wages, freight, materials and scheduled obligations.</p><p>Daily rent, energy standing charges, budgets and depreciation affect profit. Depreciation is not a cash payment. If a due payment lacks cash, the obligation remains and is retried.</p>`)}
@@ -1636,11 +1739,11 @@ function disruptionPanel() {
       const quote = tariffQuote(previewTariff, row, opening);
       return [itemName(state, row.item), sourcingOrigins[row.id], exactMoney(opening.price), quote.rate + '%', exactMoney(quote.price), exactMoney(row.price)];
     });
-    body = '<h3>US import tariffs in 2025</h3><p>Teams assemble panels in the United States. Select a historical date to preview the duties on each manufacturing origin, then apply the quotes to future orders.</p>' +
+    body = '<h3>US import tariffs in 2025</h3><p>Teams assemble ' + esc(products[state.productId]?.name || 'finished goods') + ' in the United States. Select a historical date to preview the duties on each manufacturing origin, then apply the quotes to future orders.</p>' +
       '<div class="toolbar" aria-label="Historical policy dates">' + options + '</div><h3>' + stage.label + '</h3>' +
       table(['Component', 'Manufacturing origin', 'Base unit value', 'Modelled duty', 'Preview quote', 'Live quote'], rows) +
       preset('tariff-' + previewTariff, 'Apply ' + stage.label + ' quotes') +
-      '<p class="form-note">The April peak on covered Chinese cells combines the 20% China duty and 125% reciprocal duty. Frames are covered aluminium extrusions. Prices assume full pass-through at order acceptance. Other duties, including solar trade remedies, are outside this replay. <a href="notes/model.md#us-import-tariffs-in-2025" target="_blank" rel="noopener">Coverage and official sources ↗</a></p>';
+      '<p class="form-note">This classroom exercise applies illustrative rates by supplier origin. Rates do not represent actual customs classifications for these components. Prices assume full pass-through at order acceptance. <a href="notes/model.md#us-import-tariffs-in-2025" target="_blank" rel="noopener">Coverage and official sources ↗</a></p>';
 
   }
   return panel('External Disruptions', 'Pause the clock to change conditions. Check each resulting value before resuming play.', '<nav class="toolbar" aria-label="Disruption scenarios">' + tabs + '</nav>' + body);
@@ -1656,7 +1759,7 @@ async function applyDisruption(preset) {
 
 function adminPage() {
   if (!isTeacher()) return '';
-  return `<div class="grid2">${panel('The shared clock', '', adminClock())}${panel('Classroom access', 'Every student belongs to one company in this session.', `<div class="toolbar">${button('roster', 'Companies & join codes', '', 'primary', !!solo)}${button('create', 'New session', '', '', !!solo || !!testRoom)}${button('sessions', 'Switch session', '', 'small', !!solo)}</div><p class="form-note">Company join codes grant student membership only. Instructor previews are read-only. Team messages are visible only to members of that company.</p>`)}</div>${disruptionPanel()}${panel('Teaching capabilities', 'Visibility controls navigation. Permission controls new decisions. Model effects are separate.', `<div class="toggle-row"><span>Feature</span><span>Visibility &nbsp; / &nbsp; Permission</span></div>${FEATURES.map(f => `<form class="toggle-row" data-feature="${f}"><span>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</span><div class="toolbar">${check('visible', 'Show', state.features[f].visible)}${check('allowed', 'Allow decisions', state.features[f].allowed)}${button('submit', 'Apply', '', 'small')}</div><div class="error" role="alert"></div></form>`).join('')}<form id="effects-form" class="toggle-row"><span>Model effect</span><div class="toolbar">${check('carbonDemand', 'Customer preference for lower carbon', state.effects.carbonDemand)}${button('submit', 'Apply', '', 'small')}</div><div class="error" role="alert"></div></form>`)}${panel('Scenario catalogues', 'Change future supply, transport, demand, and energy conditions. Accepted contracts keep their terms.', `<div class="toolbar">${['suppliers', 'routes', 'markets', 'energy'].map(k => button('catalog-list', k.charAt(0).toUpperCase() + k.slice(1), k)).join('')}</div>`)}${panel('Upcoming outcomes across the class', 'Pending obligations remain visible beyond the configured end.', pendingEvents(10), button('events', 'All events', '', 'small'))}${decisionTimingPanel()}${panel('Audit trail', 'Accepted commands identify the actor and both clocks.', table(['Simulation / real time', 'Actor', 'Action', 'Result'], state.audit.slice(-30).reverse().map(a => [sortCell(`${simDate(a.hour)}<small>${new Date(a.realAt).toLocaleString('en-GB')}</small>`, a.hour), `${esc(a.actorName)}<small>${esc(a.role)}</small>`, esc(a.command.type), esc(a.result)])), button('replay', 'Export replay', '', 'small', !!solo || !!testRoom))}`;
+  return `<div class="grid2">${panel('The shared clock', '', adminClock())}${panel('Classroom access', 'Every student belongs to one company in this session.', `<div class="toolbar">${button('roster', 'Companies & join codes', '', 'primary', !!solo)}${button('create', 'New session', '', '', !!solo || !!testRoom)}${button('sessions', 'Switch session', '', 'small', !!solo)}</div><p class="form-note">Company join codes grant student membership only. Instructor previews are read-only. Team messages are visible only to members of that company.</p>`)}</div>${disruptionPanel()}${panel('Teaching capabilities', 'Visibility controls navigation. Permission controls new decisions. Model effects are separate.', `<div class="toggle-row"><span>Feature</span><span>Visibility &nbsp; / &nbsp; Permission</span></div>${FEATURES.map(f => `<form class="toggle-row" data-feature="${f}"><span>${esc(f.charAt(0).toUpperCase() + f.slice(1))}</span><div class="toolbar">${check('visible', 'Show', state.features[f].visible)}${check('allowed', 'Allow decisions', state.features[f].allowed)}${button('submit', 'Apply', '', 'small')}</div><div class="error" role="alert"></div></form>`).join('')}<form id="effects-form" class="toggle-row"><span>Model effect</span><div class="toolbar">${check('carbonDemand', 'Customer preference for lower carbon', state.effects.carbonDemand)}${button('submit', 'Apply', '', 'small')}</div><div class="error" role="alert"></div></form>`)}${panel('Scenario catalogues', 'Change future supply, transport, demand, and energy conditions. Accepted contracts keep their terms.', `<div class="toolbar">${['suppliers', 'routes', 'markets', 'energy'].map(k => button('catalog-list', k.charAt(0).toUpperCase() + k.slice(1), k)).join('')}</div>`)}${panel('Upcoming outcomes across the class', 'Pending obligations remain visible beyond the configured end.', pendingEvents(10), button('events', 'All events', '', 'small'))}${decisionTimingPanel()}${panel('Audit trail', 'Accepted commands identify the actor and both clocks.', table(['Simulation / real time', 'Actor', 'Action', 'Result'], state.audit.slice(-30).reverse().map(a => [sortCell(`${simDate(a.hour)}<small>${new Date(a.realAt).toLocaleString('en-GB')}</small>`, a.hour), `${esc(a.actorName)}<small>${esc(a.role)}</small>`, esc(a.command.type), esc(unitText(a.result))])), button('replay', 'Export replay', '', 'small', !!solo || !!testRoom))}`;
 }
 function modal(title, content, onSubmit, submitLabel = 'Confirm') {
   dialog.innerHTML = `<div class="dialog-toolbar"><span data-dialog-theme-slot></span><button class="close" data-action="close" aria-label="Close dialog">×</button></div><h2 id="dialog-title">${esc(title)}</h2>${onSubmit ? `<form id="modal-form">${content}<div class="error" role="alert"></div><div class="form-actions">${button('close', 'Cancel')}${button('submit', submitLabel, '', 'primary')}</div></form>` : content}`;
@@ -1797,7 +1900,7 @@ async function action(name, id) {
     if (!Object.hasOwn(studentPanels, id)) return;
     if (name === 'pane-wide') panelLayouts.set(id, { ...panelLayouts.get(id), full: true }); else panelLayouts.delete(id);
     const pane = root.querySelector('[data-pane-id="' + id + '"]');
-    if (pane) applyPaneLayout(pane);
+    if (pane) { applyPaneLayout(pane); refreshPanelRows(pane.parentElement); }
     rememberWorkspaceView(); return;
   }
   if (name === 'pane-earlier' || name === 'pane-later') {
@@ -1910,7 +2013,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (id === 'admin' && preview) { preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=540422a8e8c5')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=ea0d030e9a26')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -1936,10 +2039,10 @@ async function action(name, id) {
   if (name === 'annuity') modal('Request annuity loan', '<p class="form-note">Funding in 48 simulation hours. The first weekly payment is due one week after the request. Annual interest is 8%.</p>' + field('amount', 'Principal (EUR)', 10000, 'number', 'min="1000" max="150000" step="0.01"') + field('weeks', 'Term (weeks)', 2, 'number', 'min="1" max="20"'), f => command({ type: 'loan', plan: 'annuity', repaymentAnchor: 'request', amount: Math.round(value(f, 'amount') * 100), weeks: value(f, 'weeks') }));
   if (name === 'loan') modal('Request bullet loan', '<p class="form-note">Funds arrive in 24 simulation hours. Principal and 9% simple annual interest are repaid at maturity.</p>' + field('amount', 'Principal (EUR)', 10000, 'number', 'min="1000" max="150000" step="0.01"') + field('days', 'Term (days)', 7, 'number', 'min="7" max="90"'), f => command({ type: 'loan', amount: Math.round(value(f, 'amount') * 100), term: value(f, 'days') * 24 }));
   if (name === 'deposit') modal('Place term deposit', '<p class="form-note">Cash is deducted immediately. Principal and 4% simple annual interest return at maturity.</p>' + field('amount', 'Principal (EUR)', 1000, 'number', 'min="100" max="100000" step="0.01"') + field('weeks', 'Term (weeks)', 1, 'number', 'min="1" max="26"'), f => command({ type: 'deposit', amount: Math.round(value(f, 'amount') * 100), weeks: value(f, 'weeks') }));
-  if (name === 'invest') { const inv = INVESTMENTS[id]; modal(inv.name, `<p>${money(inv.cost)} is prepaid now. The investment becomes operational after ${inv.delay} simulation hours, at ${simDate(state.hour + inv.delay)}.</p><p class="form-note">This accepted contract will remain pending if the session ends before activation.</p>`, () => command({ type: 'invest', kind: id }), 'Confirm investment'); }
+  if (name === 'invest') { const inv = INVESTMENTS[id]; modal(unitText(inv.name), `<p>${money(inv.cost)} is prepaid now. The investment becomes operational after ${inv.delay} simulation hours, at ${simDate(state.hour + inv.delay)}.</p><p class="form-note">This accepted contract will remain pending if the session ends before activation.</p>`, () => command({ type: 'invest', kind: id }), 'Confirm investment'); }
   if (name === 'energy-switch') { const e = state.catalog.energy.find(x => x.id === id); modal(`Switch to ${e.name}`, `<p>Agreement fee ${money(e.fee)} paid now. Switch effective at ${simDate(state.hour + e.delay)}. Standing charge ${exactMoney(e.daily)} per day. Existing inventory retains its original footprint.</p>`, () => command({ type: 'energy', energyId: id }), 'Confirm switch'); }
   if (name === 'budget') modal('Daily research & marketing', `<div class="form-grid">${field('research', 'Research (EUR per day)', c.research / 100, 'number', 'min="0" max="1000" step="0.01"')}${field('marketing', 'Marketing (EUR per day)', c.marketing / 100, 'number', 'min="0" max="1000" step="0.01"')}</div><p class="form-note">Costs recur at every daily close. Quality grows with the square root of research spending; marketing changes the demand score.</p>`, f => command({ type: 'budget', research: Math.round(value(f, 'research') * 100), marketing: Math.round(value(f, 'marketing') * 100) }));
-  if (name === 'reorder') { const policy = c.reorder[id]; modal(`Replenishment · ${itemName(state, id)}`, `${select('supplierId', 'Preferred supplier', state.catalog.suppliers.filter(s => s.item === id && s.enabled).map(s => [s.id, `${s.name} · lot ${s.lot}`]), policy?.supplierId)}<div class="form-grid">${field('point', 'Reorder point (stock + incoming)', policy?.point || (id === 'cell' ? 6000 : 250), 'number', 'min="0"')}${field('qty', 'Quantity per order', policy?.qty || (id === 'cell' ? 7200 : 300), 'number', 'min="1"')}</div>${check('enabled', 'Enable this policy', policy?.enabled ?? true)}<p class="form-note">Only runs after the replenishment investment is active. The assistant reports blocked orders and retries hourly.</p>`, f => command({ type: 'reorder', supplierId: f.get('supplierId'), point: value(f, 'point'), qty: value(f, 'qty'), enabled: f.has('enabled') })); }
+  if (name === 'reorder') { const policy = c.reorder[id], defaults = reorderDefaults(id); modal(`Replenishment · ${itemName(state, id)}`, `${select('supplierId', 'Preferred supplier', state.catalog.suppliers.filter(s => s.item === id && s.enabled).map(s => [s.id, `${s.name} · lot ${s.lot}`]), policy?.supplierId)}<div class="form-grid">${field('point', 'Reorder point (stock + incoming)', policy?.point ?? defaults.point, 'number', 'min="0"')}${field('qty', 'Quantity per order', policy?.qty ?? defaults.qty, 'number', 'min="1"')}</div>${check('enabled', 'Enable this policy', policy?.enabled ?? true)}<p class="form-note">Only runs after the replenishment investment is active. The assistant reports blocked orders and retries hourly.</p>`, f => command({ type: 'reorder', supplierId: f.get('supplierId'), point: value(f, 'point'), qty: value(f, 'qty'), enabled: f.has('enabled') })); }
   if (name === 'step') { if (id === 'custom') modal('Advance the simulation', field('hours', 'Hours to advance (1–168)', 24, 'number', 'min="1" max="168"'), f => command({ type: 'step', hours: value(f, 'hours') }), 'Advance'); else { await command({ type: 'step', hours: Number(id) }); render(); } }
   if (name === 'clock') { await command({ type: 'clock', status: id }); render(); }
   if (name === 'clock-speed') {
@@ -1949,7 +2052,7 @@ async function action(name, id) {
     render();
   }
   if (name === 'settings') modal('Session settings', `${check('studentAccess', 'Open session to students', state.studentAccess !== false)}${field('name', 'Session name', state.name, 'text', 'maxlength="120"')}<div class="form-grid">${field('days', 'Total duration from start (days)', state.endHour / 24, 'number', `min="${Math.min(state.endHour, Math.max(24, state.hour)) / 24}" max="180" step="any" ${state.course ? 'readonly title="Phase durations are fixed at creation"' : ''}`)}${field('speed', 'Real seconds per simulation hour', state.secondsPerHour, 'number', 'min="1" max="120"')}</div>`, async f => { if (!solo && !testRoom && !health?.atomicSessionSettings) throw new Error('The classroom backend needs the Settings update before changes can be saved.'); await command(sessionSettingsCommand(state, f)); }, 'Save settings');
-  if (name === 'events') modal('Pending & completed outcomes', table(['Company', 'Outcome', 'Scheduled time', 'State'], state.events.filter(e => !c || e.companyId === c.id).slice().sort((a, b) => a.at - b.at).map(e => [esc(state.companies.find(c => c.id === e.companyId)?.name), esc(e.description), sortCell(simDate(e.at), e.at), esc(e.blocked || e.status)])));
+  if (name === 'events') modal('Pending & completed outcomes', table(['Company', 'Outcome', 'Scheduled time', 'State'], state.events.filter(e => !c || e.companyId === c.id).slice().sort((a, b) => a.at - b.at).map(e => [esc(state.companies.find(c => c.id === e.companyId)?.name), esc(unitText(e.description)), sortCell(simDate(e.at), e.at), esc(e.blocked || e.status)])));
   if (name === 'create') modal('Create a classroom session', createSessionFields(), createClassroom, 'Create session');
   if (name === 'join') { selectSession(null); renderLobby(); return; }
   if (name === 'roster') { roster = await api(`/sessions/${sessionId}/roster`); modal('Companies & join codes', `<p class="form-note">Share each code with that company’s students. Codes do not grant instructor access.</p>${table(['Company', 'Student join code', ''], roster.invites.map(i => [esc(state.companies.find(c => c.id === i.companyId)?.name), `<code>${esc(i.code)}</code>`, button('rename', 'Rename', i.companyId, 'small')]))}${table(['Participant', 'Company', ''], roster.members.filter(u => u.role === 'student').map(u => [esc(u.name), esc(state.companies.find(c => c.id === u.companyId)?.name), button('assign', 'Reassign', u.id, 'small')]))}`); }
@@ -1966,7 +2069,7 @@ async function action(name, id) {
     const markets = collection === 'markets';
     const fields = { suppliers: ['price', 'stock', 'replenish', 'lead', 'term', 'reliability'], routes: ['hours', 'fixed', 'unit', 'term', 'reliability'], markets: ['lambda', 'referencePrice', 'greenWeight'], energy: ['fee', 'daily', 'delay'] }[collection];
     const help = markets
-      ? `Demand follows a Poisson distribution: λ is the expected number of module arrivals per simulation hour across all teams, not a guaranteed quantity. For example, λ = 20 means an average of 480 units per day. Changes apply from the next simulation hour. Zero or Disabled stops new demand; accepted orders remain.${row.lambda === undefined ? ' This saved market still uses the legacy six-hour model. Saving this form switches it to hourly Poisson demand; the suggested λ preserves its average demand per day.' : ''}`
+      ? `Demand follows a Poisson distribution: λ is the expected number of unit arrivals per simulation hour across all teams, not a guaranteed quantity. For example, λ = 20 means an average of 480 units per day. Changes apply from the next simulation hour. Zero or Disabled stops new demand; accepted orders remain.${row.lambda === undefined ? ' This saved market still uses the legacy six-hour model. Saving this form switches it to hourly Poisson demand; the suggested λ preserves its average demand per day.' : ''}`
       : 'Money fields are integer cents; time fields are hours; reliability is percent; stock is units. Changes affect future contracts.';
     const labels = { price: 'Unit price (cents)', fixed: 'Fixed freight (cents)', unit: 'Freight / unit (cents)', referencePrice: 'Reference price (cents)', fee: 'Switch fee (cents)', daily: 'Standing charge (cents/day)', lambda: 'Demand rate λ (units / simulation hour)', greenWeight: 'Carbon preference (%)', stock: 'Available stock', replenish: 'Daily replenishment', lead: 'Lead time (hours)', term: 'Payment term (hours)', hours: 'Transit (hours)', delay: 'Switch delay (hours)', reliability: 'On-time probability (%)' };
     modal(row.name, `<p class="form-note">${help}</p><div class="form-grid">${fields.map(k => field(k, labels[k], k === 'lambda' ? (row.lambda ?? row.volume / 6) : (row[k] ?? 0), 'number', k === 'lambda' ? 'min="0" max="1000" step="any" required' : 'min="0"')).join('')}${check('enabled', 'Enabled', row.enabled)}</div>`, f => command({ type: 'catalog', collection, id: rowId, patch: { ...Object.fromEntries(fields.map(k => [k, value(f, k)])), enabled: f.has('enabled') } }));
@@ -2058,7 +2161,14 @@ document.addEventListener('change', async event => {
     root.querySelector('[data-report-id="' + id + '"] [name="' + target.name + '"]')?.focus(); return;
   }
   if (target.name === 'recipient') { typingInputAt = 0; void syncTyping(true); }
-  if (target.name === 'productId') { const img = target.form.querySelector('[data-product-preview]'); img.src = target.value + '.png'; img.alt = products[target.value].name + ' component guide'; }
+  if (target.name === 'productId') { const img = target.form.querySelector('[data-product-preview]'); img.src = target.value + '.png'; img.alt = products[target.value].name + ' component guide';
+    const pricing = target.form.querySelector('[data-pricing-inventory]');
+    if (pricing) {
+      const format = target.form.elements.inventoryStatement.value;
+      pricing.innerHTML = pricingInventoryFields(target.value);
+      target.form.elements.inventoryStatement.value = format;
+    }
+  }
   if (target.name === 'sessionCity') {
     const label = target.form.querySelector('[data-custom-session]');
     const input = label.querySelector('input'), custom = target.value === 'custom';
@@ -2093,7 +2203,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=540422a8e8c5')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=ea0d030e9a26')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

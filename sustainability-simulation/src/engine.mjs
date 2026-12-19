@@ -1,5 +1,5 @@
-import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=540422a8e8c5';
-import { opponentTurn, appeal } from './opponents.mjs?v=540422a8e8c5';
+import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=ea0d030e9a26';
+import { opponentTurn, appeal } from './opponents.mjs?v=ea0d030e9a26';
 // Keys identify products in saved sessions. Quantities are per sellable unit.
 export const products = {
   earbuds: {
@@ -65,7 +65,7 @@ function bool(v, name) { if (typeof v !== 'boolean') fail(`${name} must be true 
 function uid(s, kind) { return `${kind}-${++s.sequence}`; }
 function random(s) { s.rng = (Math.imul(1664525, s.rng) + 1013904223) >>> 0; return s.rng / 4294967296; }
 function demandRate(value) {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1000) fail('Demand rate λ must be a number between 0 and 1000 modules per simulation hour.');
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1000) fail('Demand rate λ must be a number between 0 and 1000 units per simulation hour.');
   return value;
 }
 export function samplePoisson(s, lambda) {
@@ -172,6 +172,10 @@ export function createSession({ courseSettings, productId = 'earbuds', id = 'ses
         c.inventory[key] = { qty, capacity: qty * 3, value: qty * (openingUnitCosts[key] ?? supplier.price), carbon: qty * supplier.carbon };
       }
       const finished = c.inventory.panel;
+      // Match the material and electricity footprint of the opening production line.
+      const materialCarbon = Object.keys(s.recipe).reduce((total, key) => total + c.inventory[key].carbon / 300, 0);
+      const grid = s.catalog.energy.find(provider => provider.id === c.energy);
+      finished.carbon = finished.qty * (materialCarbon + 3 * c.efficiency * grid.carbon);
       finished.value = finished.qty * (openingUnitCosts.panel ?? Math.round(Object.keys(s.recipe).reduce((v, key) => v + c.inventory[key].value / 300, 0)));
     }
     const inventoryValue = sum(Object.values(c.inventory).map(x => x.value));

@@ -1,5 +1,5 @@
-import { quoteScores } from './opponents.mjs?v=540422a8e8c5';
-import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=540422a8e8c5';
+import { quoteScores } from './opponents.mjs?v=ea0d030e9a26';
+import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=ea0d030e9a26';
 
 export const phaseNames = {
   training: 'Training', main: 'Main play', supply: 'Supply chain disruptions',

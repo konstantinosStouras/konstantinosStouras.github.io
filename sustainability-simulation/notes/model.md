@@ -48,17 +48,17 @@ Accepted decisions either take effect immediately or create durable pending even
 
 ## Manufacturing and inventory
 
-New sections assemble wireless earbuds, pairs of running shoes or e-bikes. Solar manufacturing sections are read-only archives. Solar power remains available to every manufacturer.
+New sections assemble wireless earbuds, pairs of running shoes or e-bikes. Solar power remains available to every manufacturer.
 
-Production uses 3 kWh per module, reduced by 25% after the efficiency retrofit. Material weighted-average value and embodied carbon transfer into finished goods. Labour and electricity are **period expenses**, not capitalized manufacturing costs; the stock value is therefore material acquisition cost, not full absorption cost. Finished output cannot exceed storage capacity. Inbound stock can exceed normal capacity up to twice capacity including goods on order, with a €0.05/unit/day overflow charge. Purchases above this hard limit are rejected. Supplier minimums and lot sizes are enforced. Supplier stock is shared, reserved on acceptance, and replenished at daily close subject to a cap of 30 times daily replenishment plus 10,000 units.
+Production uses 3 kWh per finished unit, reduced by 25% after the efficiency retrofit. Material weighted-average value and embodied carbon transfer into finished goods. Labour and electricity are **period expenses**, not capitalized manufacturing costs; the stock value is therefore material acquisition cost, not full absorption cost. Finished output cannot exceed storage capacity. Inbound stock can exceed normal capacity up to twice capacity including goods on order, with a €0.05/unit/day overflow charge. Purchases above this hard limit are rejected. Supplier minimums and lot sizes are enforced. Supplier stock is shared, reserved on acceptance, and replenished at daily close subject to a cap of 30 times daily replenishment plus 10,000 units.
 
 ## Competitive demand
 
-New markets use **Poisson demand arrivals**. Each simulation hour, each enabled market draws one shared count N ~ Poisson(λ), where λ is the instructor's expected number of module-demand arrivals per simulation hour. One arrival represents demand for one module; arrivals are aggregated into at most one order per company and market for that hour. This is an hourly model, not a model of individual customer timestamps or variable order sizes. The distribution has mean and variance λ; zero arrivals and counts above λ are possible. There is no ±20% band. See the [Poisson distribution reference](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.poisson.html).
+New markets use **Poisson demand arrivals**. Each simulation hour, each enabled market draws one shared count N ~ Poisson(λ), where λ is the instructor's expected number of unit-demand arrivals per simulation hour. One arrival represents demand for one finished unit; arrivals are aggregated into at most one order per company and market for that hour. This is an hourly model, not a model of individual customer timestamps or variable order sizes. The distribution has mean and variance λ; zero arrivals and counts above λ are possible. There is no ±20% band. See the [Poisson distribution reference](https://numpy.org/doc/stable/reference/random/generated/numpy.random.Generator.poisson.html).
 
-The instructor edits **Scenario catalogues → Markets → Edit → Demand rate λ**, before starting or while running. Fractional rates from 0 to 1000 are supported. λ = 20 means 20 modules/hour or 480/day on average across all teams, not for each team. Saved changes govern the next hour processed after acceptance. λ = 0 or disabling the market stops new arrivals; re-enabling resumes future arrivals without accumulating demand for disabled hours. Existing orders, receipts and payments retain their terms. Pausing the simulation pauses arrivals. Concurrent edits use the normal revision checks; an obsolete form must be reviewed and resubmitted.
+The instructor edits **Scenario catalogues → Markets → Edit → Demand rate λ**, before starting or while running. Fractional rates from 0 to 1000 are supported. λ = 20 means 20 units/hour or 480/day on average across all teams, not for each team. Saved changes govern the next hour processed after acceptance. λ = 0 or disabling the market stops new arrivals; re-enabling resumes future arrivals without accumulating demand for disabled hours. Existing orders, receipts and payments retain their terms. Pausing the simulation pauses arrivals. Concurrent edits use the normal revision checks; an obsolete form must be reviewed and resubmitted.
 
-New-session defaults are 95/6 modules/hour locally and 20 modules/hour internationally, preserving the previous expected daily totals. Markets in older saved sessions and historical replay initial states retain the uniform six-hour model until the instructor saves λ for that market. The editor labels these as legacy and suggests old volume / 6; saving explicitly switches that market to Poisson without rewriting old orders. Old volume-only commands remain replayable for legacy markets. Poisson draws use the seeded simulation generator, so the same initial state and command history reproduce the same results. The sampler sums small independent Poisson draws to avoid numerical underflow at high rates.
+New-session defaults are 95/6 units/hour locally and 20 units/hour internationally, preserving the previous expected daily totals. Markets in older saved sessions and historical replay initial states retain the uniform six-hour model until the instructor saves λ for that market. The editor labels these as legacy and suggests old volume / 6; saving explicitly switches that market to Poisson without rewriting old orders. Old volume-only commands remain replayable for legacy markets. Poisson draws use the seeded simulation generator, so the same initial state and command history reproduce the same results. The sampler sums small independent Poisson draws to avoid numerical underflow at high rates.
 
 The realized market count is shared among eligible companies, using this original score:
 
@@ -167,29 +167,18 @@ Coordinate procurement, inventory, production, deliveries and sales around a sha
 
 The in-app Help & guide presents these responsibilities, a four-step decision cycle and expandable explanations of each decision area.
 
-## US import tariffs in 2025
+## Import tariffs
 
-The importer assembles panels in the United States. The six existing supplier offers represent six manufacturing plants. Cells come from China or Malaysia, frames from Canada or the United Kingdom, and junction boxes from South Africa or the United States. These origins are scenario assignments. They do not identify real companies or establish the origin of actual goods.
+The class uses a simplified 5 April tariff scenario. The percentages below are teaching assumptions for new quotes. They do not determine actual customs duties.
 
-The dated quotes replay selected **additional** US duties enacted in 2025. Assume ordinary commercial entries, no in-transit relief, covered unassembled photovoltaic cells (8541.42), covered electrical junction boxes and frames made entirely from covered aluminium extrusions. Canadian and UK opening frames qualify for their pre-March exemption or quota. Assume qualifying non-Russian smelt and cast. A US-made box purchased domestically has no US import duty. For frames, apply Section 232 to the covered aluminium value without a second reciprocal charge on that same value.
+| Product | China +30% / Malaysia +10% | Canada +25% / UK +25% | South Africa +10% / US 0% |
+| --- | --- | --- | --- |
+| Wireless Earbuds | Audio module pair | Earbud battery | Charging case |
+| Running Shoes | Unlaced shoe body | Lace | Lace eyelet |
+| E-bike | Powered chassis kit | Tire | Wheel spoke |
 
-| US policy date | China cells | Malaysia cells | Canada frames | UK frames | South Africa boxes | US boxes |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Opening comparison | 0% | 0% | 0% | 0% | 0% | 0% |
-| 4 February | 10% | 0% | 0% | 0% | 0% | 0% |
-| 4 March | 20% | 0% | 0% | 0% | 0% | 0% |
-| 12 March | 20% | 0% | 25% | 25% | 0% | 0% |
-| 5 April | 30% | 10% | 25% | 25% | 10% | 0% |
-| 9 April | 104% | 24% | 25% | 25% | 30% | 0% |
-| 10 April | 145% | 10% | 25% | 25% | 10% | 0% |
-| 14 May | 30% | 10% | 25% | 25% | 10% | 0% |
-| 4 June | 30% | 10% | 50% | 25% | 10% | 0% |
-| 7 August | 30% | 19% | 50% | 25% | 30% | 0% |
+Within each column the first origin supplies the rail quote and the second supplies the road quote. Multiply the starting unit price by one plus the scenario rate and round to euro cents. The order fee is separate. Accepted purchases retain their original price.
 
-The opening comparison removes the measures in this exercise. The China column adds the synthetic-opioid and reciprocal duties, calculated separately on the same customs value. On 9 April the two layers were 20% and 84%, and on 10 April they were 20% and 125%. The Malaysia and South Africa columns reflect covered reciprocal entries. The August column uses the final July order effective 7 August.
+## Arranging the workspace
 
-Previewing a date changes no quotes. Applying it sets each plant's unit quote to opening unit value times one plus the applicable rate, rounded to euro cents. Existing commitments keep their agreed price. The class calendar can compress months of policy into hours of play. Actual US duties attach at customs entry. The classroom fixes the duty-inclusive quote at purchase and assumes full pass-through. Baseline MFN duties, Section 301, photovoltaic safeguards, producer-specific antidumping and countervailing duties, currency movements and customs brokerage are outside the price calculation.
-
-The February and March China measures are documented in the [CBP implementation notice](https://www.federalregister.gov/d/2025-02293) and [March increase](https://www.federalregister.gov/d/2025-03677). The aluminium treatment follows the [March change](https://www.whitehouse.gov/presidential-actions/2025/02/adjusting-imports-of-aluminum-into-the-united-states/) and [June change and UK exception](https://www.whitehouse.gov/presidential-actions/2025/06/adjusting-imports-of-aluminum-and-steel-into-the-united-states/).
-
-The reciprocal tariff sequence follows [Executive Order 14257](https://www.whitehouse.gov/presidential-actions/2025/04/regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-practices-that-contribute-to-large-and-persistent-annual-united-states-goods-trade-deficits/), its [country annex](https://www.whitehouse.gov/wp-content/uploads/2025/04/Annex-I.pdf), the [8 April order](https://www.whitehouse.gov/wp-content/uploads/2025/04/eo-14259.pdf), the [9 April order](https://www.whitehouse.gov/presidential-actions/2025/04/modifying-reciprocal-tariff-rates-to-reflect-trading-partner-retaliation-and-alignment/), the [product exceptions](https://www.whitehouse.gov/presidential-actions/2025/04/clarification-of-exceptions-under-executive-order-14257-of-april-2-2025-as-amended/), the [May reduction](https://www.whitehouse.gov/presidential-actions/2025/05/modifying-reciprocal-tariff-rates-to-reflect-discussions-with-the-peoples-republic-of-china/) and the [final July country schedule](https://www.whitehouse.gov/wp-content/uploads/2025/07/eo-14326.pdf).
+Drag a title bar towards the left or right edge of another window to compare two windows side by side. Drop near its top or bottom to stack them. Use Escape to cancel or the arrow buttons to reorder. Narrow screens stack the windows. The navigation menu stays within reach while scrolling.

@@ -475,8 +475,8 @@ dialog > .table-wrap + :is(button, .button) { margin-top: 20px; }
   .pane-resize-corner { width: 24px; height: 24px; }
   .pane-resize-right { right: 0; }
   .pane-resize-bottom { bottom: 0; }
-  /* Let long menu lists scroll in their own area without covering the content. */
-  .workspace-nav { position: static; }
+  /* Keep the menu toggle reachable while reading long reports. */
+  .workspace-nav { position: sticky; top: 0; }
   .workspace-nav.mobile-menu-open .workspace-tools { max-height: 65dvh; overflow-y: auto; }
   .session-action-hint .session-tooltip { position: fixed; inset: auto 16px 16px; width: auto; max-width: none; }
   .session-actions .session-action-hint:nth-child(n) > .session-tooltip,
