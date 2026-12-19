@@ -167,7 +167,7 @@ Coordinate procurement, inventory, production, deliveries and sales around a sha
 
 The in-app Help & guide presents these responsibilities, a four-step decision cycle and expandable explanations of each decision area.
 
-## Import tariffs
+## US import tariffs in 2025
 
 The class uses a simplified 5 April tariff scenario. The percentages below are teaching assumptions for new quotes. They do not determine actual customs duties.
 
@@ -178,6 +178,8 @@ The class uses a simplified 5 April tariff scenario. The percentages below are t
 | E-bike | Powered chassis kit | Tire | Wheel spoke |
 
 Within each column the first origin supplies the rail quote and the second supplies the road quote. Multiply the starting unit price by one plus the scenario rate and round to euro cents. The order fee is separate. Accepted purchases retain their original price.
+
+For historical context, see [Executive Order 14257](https://www.whitehouse.gov/presidential-actions/2025/04/regulating-imports-with-a-reciprocal-tariff-to-rectify-trade-practices-that-contribute-to-large-and-persistent-annual-united-states-goods-trade-deficits/), the [country annex](https://www.whitehouse.gov/wp-content/uploads/2025/04/Annex-I.pdf) and the [CBP notice](https://www.federalregister.gov/d/2025-02293). The instructor can preview other dates and apply the simulated quotes to future orders.
 
 ## Arranging the workspace
 
