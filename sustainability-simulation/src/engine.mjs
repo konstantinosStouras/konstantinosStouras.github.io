@@ -1,5 +1,5 @@
-import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=3e65b50b04cd';
-import { opponentTurn, appeal } from './opponents.mjs?v=3e65b50b04cd';
+import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=540422a8e8c5';
+import { opponentTurn, appeal } from './opponents.mjs?v=540422a8e8c5';
 // Keys identify products in saved sessions. Quantities are per sellable unit.
 export const products = {
   earbuds: {
@@ -155,6 +155,7 @@ export function createSession({ courseSettings, productId = 'earbuds', id = 'ses
   }
   if (!Array.isArray(companyNames) || companyNames.length < 1 || companyNames.length > 12) fail('Choose 1–12 companies.');
   const s = { id, name: cleanText(name, 'Session name'), schema: VERSION, seed, rng: seed >>> 0, sequence: 0, revision: 0, hour: 0, startDate: '2026-01-01T00:00:00.000Z', endHour: days * 24, status: 'paused', secondsPerHour: 40, features: Object.fromEntries(FEATURES.map(f => [f, { visible: true, allowed: true }])), effects: { carbonDemand: true }, productId, catalog: catalog(productId), companies: [], events: [], snapshots: [], messages: [], audit: [] };
+  s.demandRounding = {};
   s.recipe = Object.fromEntries(['cell','frame','controller'].map((key, i) => [key, products[productId].components[i].quantity]));
   s.accounting = { revenueAt, dailyCorporateOverhead };
   if (dailyEnergyOverhead) s.accounting.dailyEnergyOverhead = dailyEnergyOverhead;
@@ -537,10 +538,23 @@ function demand(s) {
     if (!total) continue;
     const allocated = candidates.map(x => ({ ...x, exact: units * x.score / total, qty: Math.floor(units * x.score / total) }));
     let left = units - sum(allocated.map(x => x.qty));
-    for (const x of [...allocated].sort((a, b) => (b.exact - b.qty) - (a.exact - a.qty) || a.c.id.localeCompare(b.c.id))) if (left-- > 0) x.qty++;
+    // Carry only rounding differences, never unmet demand or capped orders.
+    // Saved sessions without this field retain their original hourly rule.
+    const carry = s.demandRounding && (s.demandRounding[market.id] ??= {});
+    for (const x of allocated) {
+      x.remainder = (x.exact - x.qty) + (carry?.[x.c.id] ?? 0);
+    }
+    const priority = [...allocated].sort((a, b) => b.remainder - a.remainder || a.c.id.localeCompare(b.c.id));
+    for (const x of priority) {
+      if (left <= 0) break;
+      if (carry && x.qty === x.exact) continue;
+      x.qty++;
+      left--;
+    }
+    if (carry) for (const x of allocated) carry[x.c.id] = (carry[x.c.id] ?? 0) + (x.exact - x.qty);
     for (const { c, offer, qty } of allocated) {
       if (!offer || qty < offer.min) continue; const accepted = Math.min(qty, offer.max);
-      c.orders.push({ id: uid(s, 'order'), marketId: market.id, customer: `${market.name} · ${s.hour}h`, originalQty: accepted, remaining: accepted, received: 0, price: offer.price, payment: offer.payment, createdAt: s.hour, dueAt: s.hour + offer.delivery, reason: 'Weighted allocation: price, delivery promise, payment term, quality, reputation, marketing' + (s.effects.carbonDemand ? ' and module carbon intensity.' : '. Carbon effect is disabled.') }); c.demandUnits += accepted;
+      c.orders.push({ id: uid(s, 'order'), marketId: market.id, customer: `${market.name} · ${s.hour}h`, originalQty: accepted, remaining: accepted, received: 0, price: offer.price, payment: offer.payment, createdAt: s.hour, dueAt: s.hour + offer.delivery, reason: 'Weighted allocation: price, delivery promise, payment term, quality, reputation, marketing' + (s.effects.carbonDemand ? (s.demandRounding ? ' and product carbon intensity.' : ' and module carbon intensity.') : '. Carbon effect is disabled.') }); c.demandUnits += accepted;
     }
   }
 }
@@ -678,7 +692,7 @@ function projectPublicView(s, actor, previewId) {
     view.messages = parent.messages.filter(m => canMessage(parent, actor, m.channel));
     view.audit = (isTeacher ? parent.audit : parent.audit.filter(a => a.companyId === teamId)).map(a => a.command.type === 'message' ? { ...a, command: { type: 'message' } } : a);
   }
-  delete view.rng; delete view.sequence;
+  delete view.rng; delete view.sequence; delete view.demandRounding;
   return view;
 }
 export function publicView(s, actor, previewId) {

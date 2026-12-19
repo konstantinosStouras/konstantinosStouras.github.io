@@ -66,12 +66,12 @@ The realized market count is shared among eligible companies, using this origina
 score = (reference price / offer price)^2
       * satisfaction * quality
       * (1 + 0.1 * sqrt(daily marketing cents / 10000))
-      * exp(-green weight / 100 * module kg CO2e / 100)  [when enabled]
+      * exp(-green weight / 100 * finished unit kg CO2e / 100)  [when enabled]
       * (1 + payment hours / 2400)
       / (1 + delivery hours / 480)
 ```
 
-Market units are allocated in proportion to scores, rounded down, with remaining units assigned by largest fractional remainder (stable company-ID tie-break). Current weighted-average stock carbon is used, or 75 kg if stock is empty. Each company has one editable offer per market. The lowest-price/stable-ID rule is defined if a scenario contains additional offers. Quantities below the chosen offer's minimum are lost; allocations above the maximum are capped; lost units are not redistributed. Accepted prices, promises, and payment terms are immutable on each order. Prices are bounded to €50–€10,000; there is no dynamic cost-based price floor.
+Each market allocates units in proportion to scores. Whole units are assigned first. New sessions give the remaining units to firms with the largest accumulated rounding shortfalls in that market, using company ID only for exact ties. A firm rounded up today has lower priority for the next extra unit. Capped or lost orders earn no rounding adjustment. Earlier sessions retain their hourly largest-remainder rule for reproducible replay. Current weighted-average stock carbon is used, or 75 kg if stock is empty. Each company has one editable offer per market. The lowest-price/stable-ID rule is defined if a scenario contains additional offers. Quantities below the chosen offer's minimum are lost; allocations above the maximum are capped; lost units are not redistributed. Accepted prices, promises, and payment terms are immutable on each order. Prices are bounded to €50–€10,000; there is no dynamic cost-based price floor.
 
 Daily research increases quality by `0.004 * sqrt(daily research cents / 10000)`, capped at 1.5. Satisfaction is bounded 0.3–1.3: receipt after the deadline subtracts 0.08, receipt over 24 hours early subtracts 0.02, receipt in the inclusive window adds 0.025; daily recovery adds 0.005. These effects apply per shipment, including partial shipments. The model is intentionally transparent and simplified; it does not establish real-world elasticity or causality.
 

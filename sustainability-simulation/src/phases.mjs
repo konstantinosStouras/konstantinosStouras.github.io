@@ -1,5 +1,5 @@
-import { quoteScores } from './opponents.mjs?v=3e65b50b04cd';
-import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=3e65b50b04cd';
+import { quoteScores } from './opponents.mjs?v=540422a8e8c5';
+import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=540422a8e8c5';
 
 export const phaseNames = {
   training: 'Training', main: 'Main play', supply: 'Supply chain disruptions',
@@ -87,7 +87,9 @@ function enterPhase(s) {
   }
 }
 function openingWorld(s, names, seed = s.seed) {
-  return createSession({ productId: s.productId, seed, companyNames: names, ...s.accounting });
+  const world = createSession({ productId: s.productId, seed, companyNames: names, ...s.accounting });
+  if (!s.demandRounding) delete world.demandRounding;
+  return world;
 }
 
 function teamWorld(s, companyId, index) {
