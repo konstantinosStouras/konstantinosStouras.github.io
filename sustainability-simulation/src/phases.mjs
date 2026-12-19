@@ -1,5 +1,5 @@
-import { quoteScores } from './opponents.mjs?v=b6c679bc9e11';
-import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=b6c679bc9e11';
+import { quoteScores } from './opponents.mjs?v=3e65b50b04cd';
+import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=3e65b50b04cd';
 
 export const phaseNames = {
   training: 'Training', main: 'Main play', supply: 'Supply chain disruptions',
@@ -8,10 +8,27 @@ export const phaseNames = {
 export const defaultPhases = Object.keys(phaseNames).map(id => ({ id, mode: id === 'training' ? 'team' : 'class' }));
 
 export function teamVersions(s) {
-  if (s.status !== 'paused' || s.course?.plan[s.course.index]?.mode !== 'team') return {};
+  if (s.status !== 'paused' || !s.course) return {};
+  const mode = s.course.plan[s.course.index]?.mode;
+  if (mode === 'class') {
+    // While paused, rival decisions cannot change this firm's own books.
+    // Bind approval to the firm's last decision and the instructor's settings.
+    const last = new Map();
+    for (const entry of s.audit) {
+      if (entry.companyId && entry.command.type !== 'message') last.set(entry.companyId, entry.id);
+    }
+    return Object.fromEntries(s.companies.filter(c => !c.bot).map(c => [
+      c.id, ['class', c.id, s.course.index, s.hour, s.course.controlVersion || 0, last.get(c.id) || 0].join('/')
+    ]));
+  }
+  if (mode !== 'team') return {};
   return Object.fromEntries(s.companies.filter(c => !c.bot).map(c => [c.id, [c.id, s.course.index, s.course.controlVersion || 0, s.course.lanes[c.id]?.version || 0].join('/')]));
 }
 export function sameTeamDecision(actor, request, versions) {
+  // Purchases consume shared supplier stock. Keep exact revisions for them
+  // and for any new command until its dependencies have been reviewed.
+  if (typeof request.teamVersion === 'string' && request.teamVersion.startsWith('class/') &&
+      !['invest', 'offer', 'dispatch', 'shifts', 'staff', 'energy', 'budget', 'reorder'].includes(request.command?.type)) return false;
   return actor.role === 'student' && request.command?.type !== 'message' && Number.isSafeInteger(request.revision) && request.revision >= 0 &&
     typeof request.teamVersion === 'string' && versions?.[actor.companyId] === request.teamVersion;
 }
@@ -201,7 +218,7 @@ export function courseView(s, actor, teamId, lane) {
   if (!course) return null;
   const instructor = actor.role === 'instructor';
   return { plan: course.plan, index: lane ? Math.min(lane.index, teamEnd(s) - 1) : Math.min(course.index, course.plan.length - 1),
-    teamVersion: lane && actor.role === 'student' ? teamVersions(s)[teamId] : undefined,
+    teamVersion: actor.role === 'student' ? teamVersions(s)[teamId] : undefined,
     elapsed: lane ? lane.world.hour - (lane.start || 0) : course.elapsed, waiting: !!lane?.waiting, benchmark: course.benchmark,
     practice: lane ? lane.world.companies.map(c => ({name:c.name, profit:profit(c), received:c.received})) : undefined,
     model: course.policy?.model,

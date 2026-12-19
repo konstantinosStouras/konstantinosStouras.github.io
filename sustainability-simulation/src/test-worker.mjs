@@ -1,4 +1,4 @@
-import { TestClassroom } from './test-classroom.mjs?v=b6c679bc9e11';
+import { TestClassroom } from './test-classroom.mjs?v=3e65b50b04cd';
 
 const rooms = new Map();
 const subscriptions = new Map();
