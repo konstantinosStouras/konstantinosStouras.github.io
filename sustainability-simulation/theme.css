@@ -733,3 +733,108 @@ body:has(.welcome,.admin-home,.faculty-view), #dialog:has(.session-setup) {
 @media(max-width:980px) {
   .faculty-view .control-grid { grid-template-columns:minmax(0,1fr) }
 }
+
+/* Decision panels retain their layout when resized or compared side by side. */
+.student-view .student-pane:has(.decision-brief) {
+  border-radius:18px; box-shadow:0 4px 18px #102f3e08;
+  --action-bg:var(--surface); --action-text:var(--green); --action-border:var(--line);
+  --action-hover:var(--soft); --action-hover-text:var(--green); --action-hover-border:#57b89f;
+  --action-primary:#00695c; --action-primary-hover:#005147; --action-primary-text:white;
+}
+[data-theme=dark] .student-view .student-pane:has(.decision-brief) {
+  --action-primary:#aaf1d6; --action-primary-text:#103338; --action-primary-hover:#cff9e6;
+}
+.student-view .student-pane:has(.decision-brief) .pane-title {
+  padding:12px 20px; border-bottom:1px solid var(--line); border-radius:18px 18px 0 0;
+}
+.student-view .student-pane:has(.decision-brief) .pane-title h2 { font-size:1.28rem; letter-spacing:-.03em }
+.student-view .student-pane:has(.decision-brief) .pane-content {
+  padding:20px; container-type:inline-size; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+.decision-brief {
+  display:flex; align-items:center; gap:18px; padding:22px 24px; margin-bottom:18px;
+  background:radial-gradient(circle at 98% 140%,#61e2bc30 0 13%,transparent 13.2% 16%,#61e2bc1c 16.2% 21%,transparent 21.2%),linear-gradient(112deg,#094446,#0b7069);
+  border-radius:14px; color:white;
+}
+.decision-brief .kicker { color:#aaf1d6; font-size:.75rem }
+.decision-brief h3 { margin:5px 0; font-size:clamp(1.38rem,2.4cqw,1.8rem); line-height:1.2; letter-spacing:-.035em; color:white }
+.decision-brief p { margin:0; line-height:1.5; color:#e4f8f6; font-size:1rem }
+.decision-icon { display:grid; place-items:center; flex:0 0 52px; height:52px; color:#b5ffe0; background:#ffffff14; border-radius:15px }
+.decision-icon .icon { width:29px; height:29px }
+.component-picker,.decision-actions { display:flex; flex-wrap:wrap; gap:8px }
+.component-picker { margin-bottom:16px }
+#app .component-picker button { background:var(--paper); color:var(--muted); box-shadow:none; border-color:transparent; font-size:.96rem }
+#app .component-picker button:hover { border-color:var(--green) }
+#app .component-picker button[aria-pressed=true] { background:var(--soft); color:var(--green); border-color:currentColor }
+.choice-grid,.build-summary,.decision-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr)); gap:16px; margin-bottom:20px }
+.choice-card { min-width:0; display:flex; flex-direction:column; padding:20px; border-radius:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink) }
+.choice-title { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; min-height:32px }
+.choice-card h3 { margin:0; font-size:1.16rem; letter-spacing:-.025em }
+.choice-card .badge { background:var(--soft); color:var(--green); font-size:.8rem }
+.choice-card:has(.badge) { border-color:var(--green) }
+.choice-number { margin-top:10px; font-size:1.85rem; font-weight:650; letter-spacing:-.04em }
+.choice-number small { font-size:.96rem; font-weight:450; letter-spacing:0 }
+.choice-card dl { margin:10px 0 18px; flex:1 }
+.choice-card dl>div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); font-size:.96rem }
+.choice-card dt,.decision-stats>div { color:var(--muted) }
+.choice-card dd { margin:0; text-align:right; font-weight:600 }
+.choice-card .form-note { font-size:.95rem; line-height:1.5; margin:10px 0 14px }
+.decision-actions button { flex:1 1 auto }
+.choice-card form { display:flex; flex-direction:column; flex:1 }
+.choice-card form label.check { min-height:44px; margin:0; color:var(--text); border-top:1px solid var(--line); cursor:pointer }
+.choice-card input,.inventory-filters input { accent-color:var(--green) }
+.choice-card output,.pending-choice { background:var(--soft); color:var(--green); padding:12px; margin:10px 0 14px; border-radius:10px; font-weight:600; line-height:1.4 }
+.choice-card form button { margin-top:auto }
+.choice-card .error:empty { display:none }
+.decision-stats { grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)) }
+.decision-stats>div,.student-view .inventory-build { padding:14px 18px; background:var(--paper); border-radius:12px; font-size:.94rem; min-width:0; margin:0 }
+.decision-stats strong { display:block; font-size:1.36rem; letter-spacing:-.03em; margin-top:5px; color:var(--ink) }
+.student-view .inventory-build { flex-direction:column; gap:5px; color:var(--muted) }
+.student-view .inventory-build strong { color:var(--ink); font-size:1.05rem }
+.student-view .inventory-filters { border:0; padding:0; gap:16px; margin-bottom:14px }
+.student-view .inventory-filters legend { float:left; padding:0; line-height:1.6 }
+.student-view .stock-kind.component { background:var(--soft); color:var(--green) }
+.student-view .inventory-note { font-size:.92rem; color:var(--muted); line-height:1.5; margin:14px 0 }
+.decision-details { border-top:1px solid var(--line); min-width:0 }
+.decision-details>summary { color:var(--ink); padding:12px 0; font-weight:600; line-height:1.5 }
+.decision-details>summary::marker { color:var(--green) }
+.decision-details[open] { padding-bottom:16px }
+.decision-details .table-wrap { max-width:100% }
+.student-view .pane-content .grid3:has(.investment) { grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr)); gap:14px }
+.student-view .grid3>.panel.investment { padding:18px; border:1px solid var(--line); border-radius:14px }
+.student-view .investment p { min-height:0; margin-bottom:8px; line-height:1.45 }
+@container (max-width:570px) {
+  .decision-brief { padding:17px }
+  .decision-icon { display:none }
+  .choice-card { padding:16px }
+  .component-picker button { flex:auto }
+  .decision-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .decision-stats>div { padding:12px }
+  .decision-stats strong { font-size:1.1rem }
+  .decision-details .grid2 { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:700px) {
+  .student-view .student-pane:has(.decision-brief) .pane-content { padding:14px 12px 24px }
+  .student-view .student-pane:has(.decision-brief) .pane-title { padding:10px 12px }
+}
+#app .student-view .pane-controls button { background:transparent; color:var(--muted); border-radius:8px }
+#app .student-view .pane-controls button:is(:hover,:focus-visible) { background:var(--soft); color:var(--green) }
+body:has(.student-view) #dialog {
+  --dialog-surface:#fff; --ink:#142f40; --text:#223c4b; --muted:#526878; --line:#dae4e9; --green:#00695c; --soft:#e0f4ee;
+  --action-primary:#00695c; --action-primary-hover:#005147; --action-primary-text:white;
+  background:var(--dialog-surface); color:var(--text); border-color:var(--line); font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+[data-theme=dark] body:has(.student-view) #dialog {
+  --dialog-surface:#192b39; --ink:#f1f8fb; --text:#e2eef5; --muted:#b3c7d5; --line:#344b5a; --green:#80ead0; --soft:#204740;
+  --action-primary:#aaf1d6; --action-primary-text:#103338; --action-primary-hover:#cff9e6;
+}
+#dialog #purchase-context { white-space:pre-line; line-height:1.75 }
+#dialog #purchase-quote { background:var(--soft); border:0; color:var(--green); font-weight:600 }
+@media(min-width:1000px) and (max-height:900px) {
+  .student-view .student-pane:has(.decision-brief) .pane-content { padding:14px 18px }
+  .decision-brief { padding:16px 20px; margin-bottom:12px }
+  .choice-card { padding:14px 18px }
+  .choice-card dl>div { padding:7px 0 }
+  .choice-number { margin-top:5px }
+  .choice-grid,.component-picker,.decision-stats { margin-bottom:12px }
+}
