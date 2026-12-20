@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=1f4a91a6c0b4';
-import { supplierEvidence } from './src/supply-performance.mjs?v=1f4a91a6c0b4';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=1f4a91a6c0b4';
-import { createMessageSounds } from './src/message-sounds.mjs?v=1f4a91a6c0b4';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=1f4a91a6c0b4';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=1f4a91a6c0b4';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=1f4a91a6c0b4';
-import { watchSession } from './src/session-updates.mjs?v=1f4a91a6c0b4';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=dd9e4b46f5b4';
+import { supplierEvidence } from './src/supply-performance.mjs?v=dd9e4b46f5b4';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=dd9e4b46f5b4';
+import { createMessageSounds } from './src/message-sounds.mjs?v=dd9e4b46f5b4';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=dd9e4b46f5b4';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=dd9e4b46f5b4';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=dd9e4b46f5b4';
+import { watchSession } from './src/session-updates.mjs?v=dd9e4b46f5b4';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -365,7 +365,7 @@ async function enter() {
   try {
     page = user.role === 'instructor' ? 'admin' : 'overview';
     channel = 'all'; selectedPanel = null; report = 'profit'; reportRange = 30; selectedCompanies.clear();
-    openPanels.clear(); inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
+    openPanels.clear(); showOrderHistory = false; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
     restoreWorkspaceView();
     await load();
   }
@@ -410,7 +410,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=1f4a91a6c0b4')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=dd9e4b46f5b4')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -451,7 +451,7 @@ async function enterTest(client) {
   state = view.state; actor = view.actor; user = actor; sessionId = state.id; preview = undefined;
   sessions = []; page = actor.role === 'instructor' ? 'admin' : 'overview';
   channel = 'all'; selectedPanel = null; report = 'profit'; reportRange = 30; selectedCompanies.clear();
-  openPanels.clear(); inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
+  openPanels.clear(); showOrderHistory = false; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
   restoreWorkspaceView();
   // Fetch an authorized test instructor preview before the first render.
   if (preview) state = (await client.call('view', { preview })).state;
@@ -476,7 +476,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=1f4a91a6c0b4')).testClient();
+  const client = (await import('./src/test-client.mjs?v=dd9e4b46f5b4')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -493,7 +493,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=1f4a91a6c0b4')).testClient();
+      const client = (await import('./src/test-client.mjs?v=dd9e4b46f5b4')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -601,12 +601,16 @@ function coursePanel(admin) {
   const conditions = { training:'Try pricing, sourcing and dispatch before the assessed phases.', main:'Manage your supply chain under baseline conditions.', supply:'New supplier orders face 70% on-time reliability and enabled carriers face 50%.', carbon:'Customers put greater weight on the carbon footprint of finished goods.', tariffs:'The classroom’s 5 April US tariff scenario increases eligible input quotes for new purchases.' };
   const actions = state.status === 'completed' ? '' : team ? admin ? button('finish-team-block','End independent play for the class') : button('team-step','Advance 1 hour','1') + button('team-step','Advance 8 hours','8') + button('team-step','Advance 24 hours','24') : '';
   const progress = admin && team ? '<p>'+course.progress.map(p => esc(p.name)+' · '+(p.index >= course.plan.length ? 'finished' : esc(phaseNames[course.plan[p.index].id])+' · '+p.hour+' h')).join(' / ')+'</p>' : '';
-  return '<section class="panel"><h2>'+esc(phaseNames[phase.id])+'</h2><p>'+conditions[phase.id]+'</p><p>'+ (course.waiting ? 'Your team has finished independent play. The next shared phase opens when all teams finish or the instructor ends independent play.' : team ? 'Independent team clock · '+course.elapsed+' / '+phase.hours+' hours. Make decisions, then advance to see the outcome.' : 'Shared class clock · '+sharedElapsed+' / '+phase.hours+' hours.')+'</p>'+actions+progress+
-    (course.practice ? table(['Company','Current profit','Units received'],course.practice.map(c=>[esc(c.name),money(c.profit),c.received])) : '')+
+  const schedule = (course.practice ? table(['Company','Current profit','Units received'],course.practice.map(c=>[esc(c.name),money(c.profit),c.received])) : '')+
     '<details><summary>Phase schedule and results</summary><ol>'+course.plan.map(p=>'<li>'+esc(phaseNames[p.id])+' · '+p.hours+' h · '+(p.mode==='team'?'Team vs AI':'Class competition')+'</li>').join('')+'</ol>'+
     (course.benchmark?'<p>The shared benchmark updates its prices hourly to maximize expected one-period contribution given competitors’ current offers. During independent play, one class benchmark faces all teams’ offers for each simulation hour once every team reaches it. Each team can continue at its own pace.</p>':'') +
     (course.reference || []).map(r => '<p>Shared benchmark · '+esc(phaseNames[r.phase])+' · hour '+r.hour+' · cumulative profit '+money(r.profit)+'</p>').join('') +
-    (course.results.length ? table(['Phase','Company','Cumulative profit','Units received','CO₂e (kg)'],course.results.map(r=>[esc(phaseNames[r.phase])+(r.partial?' (partial)':''),esc(r.name),money(r.profit),r.received,number(r.emissions)])) : '')+'</details></section>';
+    (course.results.length ? table(['Phase','Company','Cumulative profit','Units received','CO₂e (kg)'],course.results.map(r=>[esc(phaseNames[r.phase])+(r.partial?' (partial)':''),esc(r.name),money(r.profit),r.received,number(r.emissions)])) : '')+'</details>';
+  if (!admin) return `<section class="phase-strip"><div><strong>${esc(phaseNames[phase.id])}</strong> · ${team ? 'Team' : 'Class'} clock · ${team ? course.elapsed : sharedElapsed} / ${phase.hours} hours
+    <p>${course.waiting ? 'Your team has finished. Waiting for the class to move on.' : conditions[phase.id]}</p></div>
+    ${course.waiting ? '' : actions}${schedule}</section>`;
+  return '<section class="panel"><h2>'+esc(phaseNames[phase.id])+'</h2><p>'+conditions[phase.id]+'</p><p>'+ (course.waiting ? 'Your team has finished independent play. The next shared phase opens when all teams finish or the instructor ends independent play.' : team ? 'Independent team clock · '+course.elapsed+' / '+phase.hours+' hours. Make decisions, then advance to see the outcome.' : 'Shared class clock · '+sharedElapsed+' / '+phase.hours+' hours.')+'</p>'+actions+progress+
+    schedule + '</section>';
 }
 function createSessionFields() { return `<div class="session-setup"><fieldset class="session-details"><legend>Session details</legend><p class="form-note">Give your class a name and a memorable session ID.</p>${field('name', 'Session name', 'Sustainability challenge', 'text', 'maxlength="120"')}${select('productId', 'Product', Object.entries(products).map(([id, p]) => [id, p.name]), 'earbuds')}<img data-product-preview src="earbuds.png" alt="Wireless Earbuds component guide" style="width:100%;height:auto">${select('sessionCity', 'Session ID', [...sessionCities.map(city => [city, city]), ['custom', 'Choose my own ID…']], 'athens')}<label data-custom-session hidden>Custom session ID<input name="customSessionId" disabled minlength="3" maxlength="32" pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" placeholder="e.g. london-2026" autocapitalize="none" spellcheck="false"></label><p class="form-note">Choose a city or your own ID: 3–32 letters, numbers or hyphens. IDs must be unique. Students enter this ID, then their company code when joining for the first time.</p></fieldset>${phaseFields()}<fieldset><legend>Class setup</legend><div class="form-grid">${field('days', 'Total non-training simulation days', 12, 'number', 'min="1" max="180"')}</div><label>Company names (one per line)<textarea name="companies" required rows="4">Helio Works
 Northstar Works
@@ -684,11 +688,11 @@ let selectedPanel = null;
 const inventoryCategories = new Set(['finished', 'component']);
 const workspaceTools = [
   { id: 'operations', title: 'Operations', label: 'Ops', icon: 'admin', description: 'Purchases, events, stock, production and deliveries.', student: ['suppliers', 'events', 'inventory', 'production', 'offers', 'logistics', 'orders', 'report-history', 'replenishment'] },
-  { id: 'finance', title: 'Investments & Funding', label: 'Funding', icon: 'coins', description: 'Forecast cash, use banking and compare energy contracts.', student: ['report-cashflow', 'banking', 'energySuppliers', 'investments'] },
-  { id: 'sales', title: 'Reporting', label: 'Reports', icon: 'edit', description: 'Browse financial, operational, sales and market reports.', categories: true },
+  { id: 'finance', title: 'Finance & energy', label: 'Funding', icon: 'coins', description: 'Forecast cash, use banking and compare energy contracts.', student: ['report-cashflow', 'banking', 'energySuppliers', 'investments'] },
+  { id: 'sales', title: 'Report library', label: 'Reports', icon: 'edit', description: 'Browse financial, operational, sales and market reports.', categories: true },
   { id: 'logistics', title: 'Deliver', label: 'Deliver', icon: 'truck', description: 'Review incoming orders and dispatch finished products.', student: ['orders'] },
   { id: 'messages', title: 'Messages', label: 'Messages', icon: 'messages', description: 'Read announcements, team messages and instructor conversations together.', channel: 'all' },
-  { id: 'reports', title: 'Reports', label: 'Stats', icon: 'reports', description: 'Compare daily results and export data.', page: 'reports' },
+  { id: 'reports', title: 'Trends', label: 'Trends', icon: 'reports', description: 'Compare daily results and export data.', page: 'reports' },
   { id: 'help', title: 'Help & guide', label: 'Help', icon: 'book', description: 'Learn how to play, compare decisions and understand your results.', page: 'help' }
 ];
 const workspaceIcons = {
@@ -746,7 +750,7 @@ function workspaceNavigation(admin, visible) {
     return href ? `<a href="${href}" target="_blank" rel="noopener" ${accessibility}>${body}</a>` :
       `<button type="button" data-action="workspace-tool" data-id="${id}" ${accessibility}${current ? ` aria-current="${page === 'workspace' ? 'true' : 'page'}"` : ''}${active ? ' class="active"' : ''}${unavailable ? ' aria-disabled="true"' : ''}${destinations.length > 1 || tool.categories ? ` aria-haspopup="true" aria-expanded="false" aria-controls="menu-${id}"` : ''}>${body}</button>`;
   });
-  return `<header class="workspace-nav" data-view-key="workspace-nav"><button type="button" class="mobile-menu-toggle" data-action="toggle-mobile-menu" aria-expanded="false" aria-controls="workspace-sections"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><nav id="workspace-sections" class="workspace-tools" aria-label="Workspace">${buttons.join('')}</nav>${workspaceFlyouts(admin, visible)}</header>`;
+  return `<header class="workspace-nav" data-view-key="workspace-nav"><button type="button" class="mobile-menu-toggle" data-action="toggle-mobile-menu" aria-expanded="false" aria-controls="workspace-sections"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Menu</span></button><nav id="workspace-sections" class="workspace-tools" aria-label="Workspace">${admin ? '' : `<button data-action="nav" data-id="overview" aria-label="Overview" ${page === 'overview' ? 'class="active" aria-current="page"' : ''}>${icon('overview')}<span class="workspace-tool-desktop">Overview</span><span class="workspace-tool-short">Home</span></button>`}${buttons.join('')}</nav>${workspaceFlyouts(admin, visible)}</header>`;
 }
 
 function studentPanelVisible(id, visible) {
@@ -759,7 +763,7 @@ function workspaceFlyouts(admin, visible) {
   const labels = { suppliers: 'Purchases', orders: 'Deliver', logistics: 'Logistics services' };
   const entry = id => button('open-workspace-panel', labels[id] || studentPanels[id][0], id, 'menu-entry');
   const menus = workspaceTools.filter(tool => tool.student?.length > 1).map(tool => `<div id="menu-${tool.id}" class="workspace-flyout" aria-label="${tool.title}" hidden><div class="menu-heading">${tool.title}</div>${workspaceDestinations(tool, admin, visible).map(entry).join('')}</div>`);
-  menus.push(`<div id="menu-sales" class="workspace-flyout" aria-label="Reporting" hidden><div class="menu-heading">Reporting</div>${reportCategories.map((category, i) => `<button type="button" class="menu-entry menu-category" data-action="report-category" data-id="${i}" aria-expanded="false" aria-controls="menu-category-${i}">${esc(category)}<span aria-hidden="true">›</span></button>`).join('')}</div>`);
+  menus.push(`<div id="menu-sales" class="workspace-flyout" aria-label="Reporting" hidden><div class="menu-heading">Start here</div>${['servicePerformance','income','energy'].map(id => entry('report-' + id)).join('')}<div class="menu-heading">All reports by topic</div>${reportCategories.map((category, i) => `<button type="button" class="menu-entry menu-category" data-action="report-category" data-id="${i}" aria-expanded="false" aria-controls="menu-category-${i}">${esc(category)}<span aria-hidden="true">›</span></button>`).join('')}</div>`);
   reportCategories.forEach((category, i) => menus.push(`<div id="menu-category-${i}" class="workspace-submenu" aria-label="${esc(category)} reports" hidden><button type="button" class="menu-entry menu-back" data-action="report-back" data-id="${i}">‹ Reporting categories</button><div class="menu-heading">${esc(category)}</div>${Object.entries(operationalReports).filter(([, [group]]) => group === category).map(([id]) => entry('report-' + id)).join('')}</div>`));
   return menus.join('');
 }
@@ -792,16 +796,11 @@ function openReportCategory(id, focus = false) {
   if (!trigger || !menu) return;
   root.querySelectorAll('.workspace-submenu').forEach(menu => { menu.hidden = true; });
   root.querySelectorAll('.menu-category').forEach(button => button.setAttribute('aria-expanded', 'false'));
-  placeWorkspaceMenu(menu, trigger); trigger.setAttribute('aria-expanded', 'true');
+  root.querySelector('#menu-sales').hidden = true;
+  placeWorkspaceMenu(menu, root.querySelector('.workspace-tools [data-id="sales"]'));
+  trigger.setAttribute('aria-expanded', 'true');
   if (focus) menu.querySelector('button')?.focus();
 }
-document.addEventListener('pointerover', event => {
-  if (event.pointerType !== 'mouse' || document.documentElement.clientWidth <= 700) return;
-  const tool = event.target.closest?.('.workspace-tools [aria-haspopup]');
-  if (tool) openWorkspaceMenu(tool.dataset.id);
-  const category = event.target.closest?.('.menu-category');
-  if (category) openReportCategory(category.dataset.id);
-});
 document.addEventListener('focusin', event => {
   if (!event.target.closest?.('.workspace-nav')) closeWorkspaceMenus();
 });
@@ -819,7 +818,7 @@ document.addEventListener('keydown', event => {
   }
   if (menu && event.key === 'ArrowLeft') {
     event.preventDefault();
-    if (menu.classList.contains('workspace-submenu')) { menu.hidden = true; const owner = root.querySelector(`[aria-controls="${menu.id}"]`); owner?.setAttribute('aria-expanded', 'false'); owner?.focus(); }
+    if (menu.classList.contains('workspace-submenu')) { menu.hidden = true; root.querySelector('#menu-sales').hidden = false; const owner = root.querySelector(`[aria-controls="${menu.id}"]`); owner?.setAttribute('aria-expanded', 'false'); owner?.focus(); }
     else closeWorkspaceMenus(true);
   }
 });
@@ -887,6 +886,84 @@ function workspaceFeatureVisible(key) {
   const feature = { orders: 'offers', supply: 'purchasing', production: 'production', finance: 'finance', energy: 'energy', messages: 'messaging' }[key];
   return isTeacher() || !feature || state.features[feature].visible;
 }
+function studentHeader() {
+  const done = ['completed','archived'].includes(state.status);
+  const heading = { overview: done ? 'Your results' : 'Overview', workspace: 'Workspace', reports: 'Trends', help: 'Play guide' }[page] || pages[page];
+  return `<div class="page-heading student-heading"><h1 tabindex="-1">${esc(heading)}</h1>
+    <div class="sim-clock"><strong>${done ? 'Session complete' : esc(state.status)}</strong> · ${simDate(state.hour)}
+    <details><summary>Clock details</summary><div>Day ${Math.floor(state.hour / 24) + 1} · Ends ${simDate(state.endHour)}
+    ${shiftIndicator()}<p>${number(state.events.filter(e => e.status === 'pending').length)} scheduled events pending</p></div></details></div></div>
+    ${done && page !== 'overview' ? '<p class="muted">Read only · Final reports and CSV downloads are available.</p>' : ''}
+    ${coursePanel(false)}`;
+}
+
+// Match the visible tools and derive each prompt from this company's current view.
+function studentBrief(visible) {
+  const c = company(), done = ['completed','archived'].includes(state.status), orders = visible('orders'), stock = visible('supply');
+  const ready = stock ? c.inventory.panel.qty : 0, open = orders ? total(c.orders, 'remaining') : 0;
+  let title = 'Explore your supply chain', prompt = 'Follow a customer order from the first offer to final payment.', target = 'help', label = 'Read the guide';
+  if (done) {
+    title = orders && c.demandUnits ? number(c.received) + ' of ' + number(c.demandUnits) + ' units reached customers' : 'Review your final results';
+    prompt = orders && c.dispatched > c.received
+      ? number(c.dispatched - c.received) + ' units were still in transit. How would an earlier dispatch have changed service and cost?'
+      : 'Compare profit with emissions. Which decision would you change next time?';
+    target = 'reports'; label = 'Explore results';
+  } else if (state.course?.waiting) {
+    title = 'Your team has finished this phase';
+    prompt = 'While the class catches up, compare your profit and carbon footprint.';
+    target = 'reports'; label = 'Review trends';
+  } else if (orders && open && (!stock || ready)) {
+    title = stock ? number(Math.min(open, ready)) + ' units available to dispatch' : number(open) + ' units awaiting dispatch';
+    prompt = (stock ? number(open) + ' units on open orders. ' : '') + 'Check due dates, then compare delivery cost and carbon before you ship.';
+    target = 'orders'; label = 'Review orders';
+  } else if (orders && open && stock) {
+    title = 'No finished stock left';
+    prompt = number(open) + ' units still need to ship. Check which components limit your next production run.';
+    target = 'inventory'; label = 'Check inventory';
+  } else if (orders) {
+    title = 'Review your sales offers';
+    prompt = 'No orders are waiting for dispatch. Can you promise a shorter delivery time without raising shipping costs?';
+    target = 'offers'; label = 'Compare offers';
+  } else if (stock) {
+    title = 'Check your production inputs';
+    prompt = 'Which component will run out first? Compare your stock with incoming deliveries.';
+    target = 'inventory'; label = 'Check inventory';
+  }
+  const link = (id, text, cls = '') => button(Object.hasOwn(studentPanels, id) ? 'open-workspace-panel' : 'nav', text, id, cls);
+  const measures = [
+    visible('finance') && ['Net profit', money(c.profit), 'report-income', 'finance'],
+    stock && ['Ready to ship', number(ready) + ' units', 'inventory', 'supply'],
+    orders && ['Received by customers', number(c.received) + ' units', 'report-servicePerformance', 'truck'],
+    visible('energy') && ['Carbon footprint', number(c.emissions) + ' kg CO₂e', 'report-energy', 'energy']
+  ].filter(Boolean);
+  const gap = c.dispatched - c.received;
+  const panes = [...openPanels].filter(id => studentPanelVisible(id, visible));
+  return `<section class="brief"><div><div class="kicker">${done ? 'Final reflection' : 'Next decision'}</div>
+    <h2>${title}</h2><p>${prompt}</p>${link(target, label + ' &nbsp; →', 'brief-action')}</div>${landscape()}</section>
+    ${page === 'overview' && panes.length ? link('workspace', 'Return to open panels (' + panes.length + ') →', 'text-link resume') : ''}
+    ${done ? '<p class="muted">Decisions are closed. Download your final data from Trends.</p>' : ''}
+    <div class="pulse">${measures.map(([name, value, id, glyph]) => link(id, `<span>${icon(glyph, workspaceIcons[glyph])}${name}</span><strong>${value}</strong>`, 'measure')).join('')}</div>
+    ${orders ? `<section class="journey"><div><h2>Order journey</h2><div class="stages">${[['Ordered', c.demandUnits], ['Dispatched', c.dispatched], ['Received', c.received]].map(([name, value]) => `<div>${name}<strong>${number(value)}</strong></div>`).join('')}</div></div>
+    <div class="lesson"><div class="kicker">Service insight</div><p>${gap > 0 ? number(gap) + ' units in transit. Dispatch moves stock, but only arrival counts toward customer service.' : open ? 'A dispatch clears your queue. An order counts as on time only if every unit arrives in the promised window.' : 'A faster delivery promise can attract orders. Can your production and transport plans keep up?'}</p>
+    ${link('report-servicePerformance', 'Check delivery performance →', 'text-link')}</div></section>` : ''}
+    ${c.notices.length ? `<details class="feedback"><summary>Recent feedback</summary>${c.notices.slice(-4).reverse().map(n => `<p><small>${simDate(n.hour)}</small> &nbsp; ${esc(unitText(n.text))}</p>`).join('')}</details>` : ''}`;
+}
+
+function landscape() {
+  const turbine = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#fcffef"><path d="M-1 0h2l3 112h-8Z"/>${[0,120,240].map(a => `<path transform="rotate(${a + 14})" d="M0 0Q-7-22 0-60L2-13Z"/>`).join('')}<circle r="4"/></g>`;
+  return `<svg class="landscape" viewBox="0 0 490 260" aria-hidden="true">
+    <circle cx="340" cy="104" r="77" fill="#ffce77"/>
+    <path fill="#8ad6be" d="M0 205Q85 142 201 161T490 107V260H0Z"/>
+    ${turbine(180,108,.68)}${turbine(249,82,1.02)}${turbine(428,96,.8)}
+    <path fill="#42ae91" d="M10 250Q130 127 306 162T490 154V260H10Z"/>
+    <path fill="#167663" d="M0 260Q140 178 261 194T490 175V260Z"/>
+    <path fill="#114945" d="M55 260Q190 208 490 221V260Z"/>
+    <path d="M152 260Q300 220 490 233" stroke="#abdacc" stroke-width="2" stroke-dasharray="16 14" fill="none"/>
+    <g transform="translate(293 162)"><rect width="91" height="46" rx="4" fill="#fff9df"/><path fill="#ffc058" d="M94 11h20l15 19v18H94Z"/><path fill="#155350" d="M99 16h13l10 14H99Z"/><path stroke="#103f40" stroke-width="6" d="M0 49h130"/><path stroke="#d6e7d8" stroke-width="3" d="M9 7v32m8-32v32m8-32v32m8-32v32m8-32v32m8-32v32m8-32v32m8-32v32m8-32v32m8-32v32"/>
+    ${[16,38,108].map(x => `<circle cx="${x}" cy="51" r="10" fill="#102f35"/><circle cx="${x}" cy="51" r="4" fill="#ddd"/>`).join('')}</g></svg>`;
+}
+
+
 function studentWorkspace(visible) {
   const panels = [...openPanels].filter(id => studentPanelVisible(id, visible));
   if (!panels.length) return '<p class="empty">Choose a tool from the left menu to open its panel here.</p>';
@@ -907,7 +984,7 @@ function studentWorkspace(visible) {
 function paneLayoutStyle(id) {
   const layout = panelLayouts.get(id) || {};
   if (layout.half && !layout.full) return '--pane-width:max(280px, calc(50% - 8px));' + (layout.height ? 'height:' + layout.height + 'px;' : '');
-  const full = layout.full || (!layout.width && ['production', 'finance', 'energy', 'messages'].includes(id)) || (!layout.width && id.startsWith('report-'));
+  const full = layout.full || (!layout.width && ['orders', 'production', 'finance', 'energy', 'messages'].includes(id)) || (!layout.width && id.startsWith('report-'));
   return '--pane-width:' + (full ? '100%' : (layout.width || 560) + 'px') + ';' + (layout.height ? 'height:' + layout.height + 'px;' : '');
 }
 function applyPaneLayout(pane) {
@@ -1120,11 +1197,14 @@ function render() {
   }
   const c = company(), admin = isTeacher();
   const visible = workspaceFeatureVisible;
-  if (!visible(page)) page = 'overview';
+  if (!visible(page) || (!admin && page === 'workspace' && ![...openPanels].some(id => studentPanelVisible(id, visible)))) page = 'overview';
   const scope = interactionScope(), interaction = captureInteraction(scope);
   const titles = { workspace: 'Decision workspace', overview: c ? `Let's make progress, ${c.name.split(' ')[0]}.` : 'A classroom in motion.', orders: 'From offer to arrival.', supply: 'Keep your business moving.', production: 'Make capacity count.', finance: 'Follow the money.', energy: 'Build a better footprint.', reports: 'See the whole picture.', messages: 'Better decisions, together.', help: 'Your guide to running the business.', admin: 'Set the pace of learning.' };
   const subtitles = { workspace: 'Drag a panel title onto the side of another panel to compare, or its top or bottom to stack.', overview: 'Your business, at a glance. Every decision has a next step.', orders: 'Accepted terms stay with each order, from first dispatch to final payment.', supply: 'Balance availability, working capital, and the footprint of every component.', production: 'Coordinate materials, people, machines, and the hours they work.', finance: 'Cash is available money. Profit is revenue earned less costs incurred.', energy: 'Invest now. Track activation and the results over time.', reports: 'Comparable daily results, with every reporting boundary clearly marked.', messages: 'A shared space for announcements, questions, and team decisions.', help: 'Know what to check, which decisions to make, and what happens next.', admin: 'Control the shared clock, classroom access, and teaching parameters.' };
-  root.innerHTML = `<div class="layout">${!admin || preview ? workspaceNavigation(admin, visible) : ''}<div class="workspace"><header class="topbar"><div class="breadcrumb">Workspace &nbsp; / &nbsp; <strong>${pages[page] || "Decision workspace"}</strong></div><div class="top-actions">${user?.role === 'instructor' ? button('sessions', 'All sessions', '', 'small') : ''}${accountControls(actor)}</div></header>${testRoom ? `<div class="mode-banner"><span><strong>Saved test session</strong> · ${esc(actor.name)} · Saved in this browser profile. Close tabs and return later; delete only when finished.</span>${admin ? button('test-students', 'Open test student tabs') + button('test-end', 'Delete test session') : ''}${button('test-leave', 'Leave test')}</div>` : solo ? `<div class="mode-banner"><span><strong>Solo sandbox</strong> · ${solo.isTest ? 'Private test round · changes are discarded when you leave.' : 'Saved in this browser. Switch roles to rehearse; no other people are connected.'}</span>${button('switch-solo', admin ? 'Play a company' : 'Instructor view')}</div>` : health?.demo ? '<div class="mode-banner"><span><strong>Local classroom demo</strong> · Synthetic accounts share durable server state. Demo sign-in is enabled on this computer.</span></div>' : ''}<main id="content" class="content">${connectionNotice()}${coursePanel(admin)}<div class="page-heading"><div><div class="eyebrow">${esc(state.name)}${c ? ` &nbsp; / &nbsp; ${esc(c.name)}` : ''}</div><h1 tabindex="-1">${esc(titles[page])}</h1><p>${subtitles[page]}</p></div>${page === 'admin' ? '' : `<div class="timebox">${shiftIndicator()}<span class="badge ${state.status === 'running' ? '' : 'amber'}">● ${esc(state.status)}</span><strong>${simDate(state.hour)} · simulation</strong><small>Day ${Math.floor(state.hour / 24) + 1} · ends ${simDate(state.endHour)}</small></div>`}</div>${state.status === 'completed' ? `<div class="advice warning"><strong>Session complete. ${state.events.filter(e => e.status === 'pending').length} scheduled events remain.</strong>${admin ? (state.course ? 'Phase durations are fixed. Pending events are preserved beyond the cutoff.' : 'Pending deliveries, payments, and investments are preserved. The instructor can extend the end date to settle them.') : 'Final reports and CSV downloads remain available. New decisions are disabled.'}</div>` : ''}${admin ? `<div class="toolbar instructor-toolbar control-toolbar" aria-label="Instructor controls">${select('preview', 'Company preview · read-only', [['', 'All companies'], ...state.companies.map(x => [x.id, x.name])], preview || '')}<nav class="instructor-links" aria-label="Instructor pages">${button('nav', 'Session control', 'admin', 'small')}${button('nav', 'Class overview', 'overview', 'small')}${button('nav', 'Reports', 'reports', 'small')}${button('nav', 'Messages', 'messages', 'small')}</nav></div>` : ''}${!admin && !solo && !testRoom ? `<div class="toolbar" aria-label="Classroom access">${button('join', 'Join another class', '', 'small')}${button('sessions', 'Switch session', '', 'small')}</div>` : ''}${page === "workspace" ? studentWorkspace(visible) : pageBody()}<div class="footer-note">${button('nav', 'Help & guide', 'help', 'small')}<p>All amounts are simulated EUR · Emissions in kg CO₂e · Simulation dates use UTC · Live state at ${simDate(state.hour)} · Model v${state.schema}</p></div></main></div></div>`;
+  const student = !admin && c;
+  const heading = student ? studentHeader() : `${coursePanel(admin)}<div class="page-heading"><div><div class="eyebrow">${esc(state.name)}${c ? ` &nbsp; / &nbsp; ${esc(c.name)}` : ''}</div><h1 tabindex="-1">${esc(titles[page])}</h1><p>${subtitles[page]}</p></div>${page === 'admin' ? '' : `<div class="timebox">${shiftIndicator()}<span class="badge ${state.status === 'running' ? '' : 'amber'}">● ${esc(state.status)}</span><strong>${simDate(state.hour)} · simulation</strong><small>Day ${Math.floor(state.hour / 24) + 1} · ends ${simDate(state.endHour)}</small></div>`}</div>${state.status === 'completed' ? `<div class="advice warning"><strong>Session complete. ${state.events.filter(e => e.status === 'pending').length} scheduled events remain.</strong>${admin ? (state.course ? 'Phase durations are fixed. Pending events are preserved beyond the cutoff.' : 'Pending deliveries, payments, and investments are preserved. The instructor can extend the end date to settle them.') : 'Final reports and CSV downloads remain available. New decisions are disabled.'}</div>` : ''}`;
+  const access = `${!admin && !solo && !testRoom ? `<div class="toolbar" aria-label="Classroom access">${button('join', 'Join another class', '', 'small')}${button('sessions', 'Switch session', '', 'small')}</div>` : ''}`;
+  root.innerHTML = `<div class="layout${student ? ' student-view' : ''}">${!admin || preview ? workspaceNavigation(admin, visible) : ''}<div class="workspace"><header class="topbar"><div class="breadcrumb">${student ? `<strong>${esc(c.name)}</strong> &nbsp; / &nbsp; ${esc(state.name)}` : `Workspace &nbsp; / &nbsp; <strong>${pages[page] || "Decision workspace"}</strong>`}</div><div class="top-actions">${user?.role === 'instructor' ? button('sessions', 'All sessions', '', 'small') : ''}${accountControls(actor)}</div></header>${testRoom ? `<div class="mode-banner"><span><strong>Saved test session</strong> · ${esc(actor.name)} · Saved in this browser profile. Close tabs and return later; delete only when finished.</span>${admin ? button('test-students', 'Open test student tabs') + button('test-end', 'Delete test session') : ''}${button('test-leave', 'Leave test')}</div>` : solo ? `<div class="mode-banner"><span><strong>Solo sandbox</strong> · ${solo.isTest ? 'Private test round · changes are discarded when you leave.' : 'Saved on this device.'}</span>${button('switch-solo', admin ? 'Play a company' : 'Instructor view')}</div>` : health?.demo ? '<div class="mode-banner"><span><strong>Local classroom demo</strong> · Synthetic accounts share durable server state. Demo sign-in is enabled on this computer.</span></div>' : ''}<main id="content" class="content">${connectionNotice()}${heading}${admin ? `<div class="toolbar instructor-toolbar control-toolbar" aria-label="Instructor controls">${select('preview', 'Company preview · read-only', [['', 'All companies'], ...state.companies.map(x => [x.id, x.name])], preview || '')}<nav class="instructor-links" aria-label="Instructor pages">${button('nav', 'Session control', 'admin', 'small')}${button('nav', 'Class overview', 'overview', 'small')}${button('nav', 'Reports', 'reports', 'small')}${button('nav', 'Messages', 'messages', 'small')}</nav></div>` : ''}${page === "workspace" ? studentWorkspace(visible) : pageBody()}<div class="footer-note">${access}${button('nav', 'Help & guide', 'help', 'small')}<p>All amounts are simulated EUR · Emissions in kg CO₂e · Simulation dates use UTC · Live state at ${simDate(state.hour)} · Model v${state.schema}</p></div></main></div></div>`;
   for (const pane of root.querySelectorAll?.('.student-pane') || []) applyPaneLayout(pane);
   refreshPanelRows(root.querySelector?.('.student-panels'));
   rememberWorkspaceView();
@@ -1139,6 +1219,7 @@ function pageBody() {
   if (page === 'reports') return reportsPage();
   if (page === 'messages') return messagesPage();
   if (!company()) return instructorOverview();
+  if (!isTeacher() && page === 'overview') return studentBrief(workspaceFeatureVisible);
   return ({ overview: overviewPage, orders: ordersPage, supply: supplyPage, production: productionPage, finance: financePage, energy: energyPage })[page]();
 }
 function chart(metricName, unit, { selected = false, range = 30 } = {}) {
@@ -1213,9 +1294,17 @@ function offersPanel(embedded = false) {
   const c = company();
   return `${panel(embedded ? '' : 'Sales offers', 'One transparent offer per market. Editing affects future orders.', table(['Market', 'Price / unit', 'Quantity band', 'Delivery promise', 'Payment after receipt', ''], c.offers.map(o => [esc(state.catalog.markets.find(m => m.id === o.marketId)?.name), sortCell(exactMoney(o.price), o.price), sortCell(`${o.min}–${o.max}`, o.min), sortCell(`${o.delivery} h`, o.delivery), sortCell(`${o.payment} h`, o.payment), `<div class="table-actions">${o.enabled ? '<span class="badge">Active</span>' : '<span class="badge amber">Off</span>'}${button('offer', 'Edit', o.id, 'small', !permitted('offers'))}</div>`])))}`;
 }
+let showOrderHistory = false;
 function ordersPanel(embedded = false) {
   const c = company();
-  return `${panel(embedded ? '' : 'Customer orders', 'Original quantities are preserved. Split shipments share the accepted price and promise.', table(['Order / market', 'Original', 'To dispatch', 'Received', 'Promised arrival', ''], c.orders.slice().reverse().map(o => [sortCell(`<strong>${esc(o.id)}</strong><small>${esc(o.customer)} · ${exactMoney(o.price)} / unit</small>`, o.createdAt), o.originalQty, o.remaining, o.received, sortCell(`${simDate(o.dueAt)}${o.remaining && o.dueAt < state.hour ? '<small class="danger">Overdue</small>' : ''}`, o.dueAt), button('dispatch', 'Dispatch', o.id, 'small', !permitted('offers') || !o.remaining)])))}`;
+  const waiting = c.orders.filter(o => o.remaining).sort((a, b) => a.dueAt - b.dueAt);
+  const canFocus = embedded && waiting.length > 6 && permitted('offers');
+  const focus = canFocus && !showOrderHistory;
+  const orders = focus ? waiting.slice(0, 6) : c.orders.slice().reverse();
+  const toggle = canFocus
+    ? button('order-history', focus ? 'Show all orders (' + number(c.orders.length) + ')' : 'Show six earliest due', '', 'small') : '';
+
+  return `${panel(embedded ? '' : 'Customer orders', focus ? 'Six earliest due · ' + number(waiting.length) + ' orders waiting. Check travel time against the promised arrival.' : 'Split shipments keep the original price and promise.', toggle + table(['Order / market', 'Original', 'To dispatch', 'Received', 'Promised arrival', ''], orders.map(o => [sortCell(`<strong>${esc(o.id)}</strong><small>${esc(o.customer)} · ${exactMoney(o.price)} / unit</small>`, o.createdAt), o.originalQty, o.remaining, o.received, sortCell(`${simDate(o.dueAt)}${o.remaining && o.dueAt < state.hour ? '<small class="danger">Overdue</small>' : ''}`, o.dueAt), button('dispatch', 'Dispatch', o.id, 'small', !permitted('offers') || !o.remaining)])))}`;
 }
 function shipmentsPanel(embedded = false) {
   const c = company();
@@ -1390,7 +1479,7 @@ function helpPage() {
 function reportsPage() {
   const [title, unit] = reportTypes[report];
   const snaps = reportSnapshots(reportRange);
-  return `<div class="advice"><strong>Daily reports are frozen at each midnight close.</strong>Last close: ${state.snapshots.length ? simDate(state.snapshots.at(-1).hour) : 'none yet'}. Live operations: ${simDate(state.hour)}. Each close includes that hour’s arrivals, production, demand, automation, costs, and depreciation.</div><div class="toolbar control-toolbar">${select('report', 'Measure', Object.entries(reportTypes).map(([k, [n]]) => [k, n]), report)}${select('range', 'Time window', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['180', 'Full session']], String(reportRange))}${button('report-csv', 'Export CSV', '', 'small')}</div>${panel(title, `${unit} · daily snapshots`, `<div class="toolbar">${state.companies.map(c => check(`series-${c.id}`, c.name, !selectedCompanies.size || selectedCompanies.has(c.id))).join('')}</div>${chart(report, unit, { selected: true, range: reportRange })}`)}${panel('Exact daily values', 'Accessible data table · one row per company per completed day', `<details data-view-key="report-values"><summary>Show report values</summary>${table(['As of (simulation)', 'Company', `${esc(title)} (${unit})`], reportRows(snaps, true).map(row => [sortCell(simDate(row[0]), row[0]), esc(row[1]), sortCell(reportValue(row[2], unit), row[2])]))}</details>`)}`;
+  return `<div class="advice"><strong>Daily results update at midnight.</strong>Last close: ${state.snapshots.length ? simDate(state.snapshots.at(-1).hour) : 'none yet'}. Live operations: ${simDate(state.hour)}. <details><summary>What does each close include?</summary>Arrivals, production, demand, automation, costs and depreciation through that hour.</details></div><div class="toolbar control-toolbar">${select('report', 'Measure', Object.entries(reportTypes).map(([k, [n]]) => [k, n]), report)}${select('range', 'Time window', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['180', 'Full session']], String(reportRange))}${button('report-csv', 'Export CSV', '', 'small')}</div>${panel(title, `${unit} · daily snapshots`, `<div class="toolbar">${state.companies.map(c => check(`series-${c.id}`, c.name, !selectedCompanies.size || selectedCompanies.has(c.id))).join('')}</div>${chart(report, unit, { selected: true, range: reportRange })}`)}${panel('Exact daily values', 'Accessible data table · one row per company per completed day', `<details data-view-key="report-values"><summary>Show report values</summary>${table(['As of (simulation)', 'Company', `${esc(title)} (${unit})`], reportRows(snaps, true).map(row => [sortCell(simDate(row[0]), row[0]), esc(row[1]), sortCell(reportValue(row[2], unit), row[2])]))}</details>`)}`;
 }
 function reportRows(snaps = state.snapshots, rawTime = false) { return snaps.flatMap(s => s.companies.filter(c => !selectedCompanies.size || selectedCompanies.has(c.id)).map(c => { const prev = state.snapshots.find(x => x.hour === s.hour - 24)?.companies.find(x => x.id === c.id); let n = report === 'dailySales' ? c.revenue - (prev?.revenue || 0) : report === 'dailyProduction' ? c.production - (prev?.production || 0) : c[report]; if (reportTypes[report][1] === 'EUR') n /= 100; return [rawTime ? s.hour : simDate(s.hour), c.name, n]; })); }
 function channelOptions() { return [['announcements', 'Instructor announcements'], ...(isTeacher() ? state.companies.map(c => [`teacher:${c.id}`, `Teacher ↔ ${c.name}`]) : [[`team:${actor.companyId}`, 'My team'], [`teacher:${actor.companyId}`, 'Ask the instructor']])]; }
@@ -1928,7 +2017,7 @@ async function action(name, id) {
     const tool = workspaceTools.find(tool => tool.id === id);
     if (!tool) return;
     if (tool.categories || workspaceDestinations(tool, isTeacher(), workspaceFeatureVisible).length > 1) {
-      openWorkspaceMenu(id, true); return;
+      openWorkspaceMenu(id, true, true); return;
     }
     closeWorkspaceMenus(); closeMobileMenu();
     if (tool.channel) { channel = 'all'; return action('nav', 'messages'); }
@@ -1937,7 +2026,8 @@ async function action(name, id) {
     if (destination) return action('open-workspace-panel', destination);
     return;
   }
-  if (name === 'report-back') { root.querySelector('#menu-category-' + id).hidden = true; const owner = root.querySelector('.menu-category[data-id="' + id + '"]'); owner.setAttribute('aria-expanded', 'false'); owner.focus(); return; }
+  if (name === 'order-history') { showOrderHistory = !showOrderHistory; render(); root.querySelector('[data-action="order-history"]')?.focus(); return; }
+  if (name === 'report-back') { root.querySelector('#menu-sales').hidden = false; root.querySelector('#menu-category-' + id).hidden = true; const owner = root.querySelector('.menu-category[data-id="' + id + '"]'); owner.setAttribute('aria-expanded', 'false'); owner.focus(); return; }
   if (name === 'report-category') { openReportCategory(id, true); return; }
   if (name === 'open-workspace-panel') {
     if (!studentPanelVisible(id, workspaceFeatureVisible)) return;
@@ -2013,7 +2103,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (id === 'admin' && preview) { preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=1f4a91a6c0b4')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=dd9e4b46f5b4')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2203,7 +2293,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=1f4a91a6c0b4')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=dd9e4b46f5b4')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

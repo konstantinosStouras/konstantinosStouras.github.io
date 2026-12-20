@@ -492,3 +492,112 @@ dialog > .table-wrap + :is(button, .button) { margin-top: 20px; }
   .session-access .session-access-button { width: 100%; }
   .session-access > .session-action-hint { width: 100%; }
 }
+
+/* Student workspace */
+.student-view {
+  --paper:#f4f7f9; --surface:white; --ink:#142f40; --text:#223c4b; --muted:#526878;
+  --line:#dae4e9; --green:#00695c; --soft:#e0f4ee; --lime:#aaf1d6;
+  background:var(--paper); color:var(--text); font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+[data-theme=dark] .student-view {
+  --paper:#101d29; --surface:#192b39; --ink:#f1f8fb; --text:#e2eef5; --muted:#b3c7d5;
+  --line:#344b5a; --green:#80ead0; --soft:#204740; --lime:#aaf1d6;
+}
+.student-view .workspace-nav { background:#102f3e; overflow-y:auto }
+.student-view .workspace-tools { gap:5px }
+.student-view .workspace-tools > button { color:#e3eff4; background:transparent; min-height:48px; border:none }
+.student-view .workspace-tools > button:hover { background:#204453 }
+.student-view .workspace-tools > button:is(.active,[aria-expanded=true]) { color:#0d3736; background:#aaf1d6 }
+.student-view .workspace-tools .icon { width:21px;height:21px }
+.student-view .workspace-tools .workspace-tool-label { display:none }
+.student-view .workspace-submenu .menu-back { display:flex; color:var(--green) }
+.student-view :is(.workspace-submenu,.workspace-flyout,.topbar,.panel,.student-pane,.pane-title,.mode-banner) { background:var(--surface); color:var(--ink); border-color:var(--line) }
+.student-view :is(.workspace-submenu,.workspace-flyout) { width:322px; border-radius:14px; padding:10px }
+.student-view .menu-heading,.kicker { font-size:.78rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--green) }
+.student-view .menu-heading { padding:12px 10px }
+.student-view .menu-entry:is(:hover,:focus-visible) { background:var(--soft); color:var(--ink) }
+@media(min-width:1000px){
+  .layout.student-view { grid-template-columns:218px minmax(0,1fr) }
+  .student-view .workspace-nav { padding:20px 12px }
+  .student-view .workspace-nav:before { content:"Supply Chain"; display:block; font-size:1.28rem; font-weight:700; letter-spacing:-.04em; color:white; padding:4px 12px 26px }
+  .student-view .workspace-tools > button { flex-direction:row; justify-content:flex-start; padding:10px 12px; gap:12px }
+  .student-view .workspace-tool-desktop { display:block; font-size:.95rem; font-weight:550 }
+  .student-view .workspace-tool-short { display:none }
+  .student-view .workspace-tools > button:nth-child(4),.student-view .workspace-tools > button:last-child { margin-top:14px }
+}
+.student-view .content { padding:22px clamp(16px,3vw,46px) }
+.student-view .topbar { padding-inline:clamp(16px,3vw,46px) }
+.student-view .mode-banner { font-size:.9rem; color:var(--muted); padding-block:5px }
+.student-view .student-heading { align-items:center; gap:8px; margin-bottom:18px; flex-wrap:wrap }
+.student-view .student-heading h1 { margin:0; color:var(--ink); font-size:1.85rem; letter-spacing:-.04em }
+.sim-clock,.phase-strip { display:flex; gap:8px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:.94rem }
+.sim-clock strong { text-transform:capitalize; color:var(--green) }
+.sim-clock details { position:relative }
+.sim-clock details>div { position:absolute; top:100%;right:0; z-index:4; background:var(--surface); padding:16px; border-radius:12px; border:1px solid var(--line); width:min(270px,85vw) }
+.sim-clock summary,.phase-strip summary { font-size:.92rem }
+.phase-strip { margin-bottom:18px; border-left:3px solid var(--green); padding-left:16px }
+.phase-strip>div { flex:1 1 360px; min-width:0 }
+.phase-strip strong { color:var(--ink) }
+.phase-strip p { margin:2px 0 }
+.phase-strip details[open] { width:100%; overflow:auto }
+.brief { background:linear-gradient(112deg,#094446 12%,#09645e 58%,#42ac97); border-radius:20px; color:white; padding:30px 32px; position:relative; overflow:hidden }
+.brief>div { width:62%; position:relative; z-index:1 }
+.brief .kicker { color:#a3f4d8 }
+.brief h2 { font-size:clamp(1.7rem,2.4vw,2.5rem); line-height:1.15; letter-spacing:-.04em; margin:10px 0; color:white }
+.brief p { color:#e1f8f6; max-width:52ch; margin-bottom:18px; line-height:1.5 }
+.landscape { position:absolute; width:45%; bottom:0; right:0 }
+#app .student-view button.brief-action { background:#b4f7d8; color:#073f3f; border:0; border-radius:10px; padding:12px 20px }
+#app .student-view button.brief-action:hover { background:white }
+.pulse { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:14px; margin:20px 0 }
+#app .student-view button.measure,.journey { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; color:var(--ink) }
+#app .student-view button.measure { display:block; text-align:left; min-width:0; white-space:normal; overflow-wrap:anywhere; box-shadow:none }
+#app .student-view button.measure:hover { border-color:var(--green); background:var(--soft) }
+.measure span { display:flex; gap:8px; align-items:center; font-size:.93rem; color:var(--muted); font-weight:500 }
+.measure .icon { color:var(--green) }
+.measure strong,.stages strong { display:block; font-size:clamp(1.28rem,1.8vw,1.75rem); margin-top:9px; font-weight:650; letter-spacing:-.035em; font-variant-numeric:tabular-nums }
+.journey { display:grid; grid-template-columns:1.1fr 1fr; gap:30px; align-items:center; padding:24px }
+.journey h2 { font-size:1.3rem; margin-bottom:20px }
+.stages { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; color:var(--muted); font-size:.92rem }
+.stages strong { color:var(--ink) }
+.stages>div { border-top:4px solid #6d9fcc; padding-top:10px }
+.stages>div:nth-child(2) { border-color:#efb14d }
+.stages>div:last-child { border-color:#36b396 }
+.lesson { background:var(--soft); border-radius:12px; padding:18px }
+.lesson p { line-height:1.45; margin:8px 0 }
+#app .student-view button.text-link { background:transparent; border:0; box-shadow:none; padding:3px 0; color:var(--green); text-align:left }
+.text-link:hover { text-decoration:underline }
+.feedback { margin-top:18px }
+.feedback p { margin:8px 0 }
+@media(max-width:1100px){
+  .journey { grid-template-columns:1fr; gap:18px }
+  .pulse { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:760px){
+  .student-view .student-heading { align-items:flex-start }
+  .sim-clock details { position:static }
+  .sim-clock details>div { right:16px }
+  .brief { padding:22px 18px 90px }
+  .brief>div { width:100% }
+  .landscape { width:52%; max-width:210px }
+  .pulse { gap:10px; margin:12px 0 }
+  #app .student-view button.measure,.journey { padding:14px }
+  .measure span,.stages { font-size:.84rem }
+  .measure .icon { display:none }
+  .stages>div { min-width:0; overflow-wrap:anywhere }
+  .student-view .mode-banner { flex-wrap:wrap }
+}
+.student-view .workspace-nav .menu-entry { color:var(--text); background:transparent; font-size:1rem }
+.student-view .workspace-nav .menu-entry:is(:hover,:focus-visible) { color:var(--ink); background:var(--soft) }
+.student-view .workspace-nav .menu-entry.menu-back { color:var(--green) }
+.student-view .workspace-tools > button:has(.dispatch-count) { position:relative }
+@media(min-width:1000px),(max-width:700px){
+  .student-view .workspace-tool-icon { position:static }
+  .student-view .dispatch-count { top:50%; transform:translateY(-50%); right:12px; left:auto; font-size:.8rem; padding:2px 7px }
+}
+.student-view .resume { margin-top:12px }
+.student-view .pane-content tbody tr:nth-child(even) { background:var(--paper) }
+.student-view .pane-content table th { background:var(--soft); color:var(--ink) }
+.student-view .pane-content :is(input,select,textarea) { background:var(--paper); color:var(--text); border-color:var(--line) }
+.student-view .pane-content label { color:var(--muted) }
+.student-view [data-action=order-history] { margin-bottom:12px }
+.student-view .brief + p { margin-top:14px }
