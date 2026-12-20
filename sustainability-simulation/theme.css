@@ -601,3 +601,135 @@ dialog > .table-wrap + :is(button, .button) { margin-top: 20px; }
 .student-view .pane-content label { color:var(--muted) }
 .student-view [data-action=order-history] { margin-bottom:12px }
 .student-view .brief + p { margin-top:14px }
+
+/* Shared classroom surfaces, from sign-in through session control. */
+body:has(.welcome,.admin-home,.faculty-view), #dialog:has(.session-setup) {
+  --paper:#f4f7f9; --surface:#fff; --dialog-surface:#fff; --ink:#142f40; --text:#223c4b;
+  --muted:#526878; --line:#dae4e9; --green:#00695c; --soft:#e0f4ee; --lime:#aaf1d6;
+  --action-bg:var(--surface); --action-text:var(--ink); --action-border:#c8d8dc;
+  --action-hover:var(--soft); --action-hover-text:var(--green); --action-hover-border:#75b9ad;
+  --action-primary:#00695c; --action-primary-hover:#005147; --action-primary-text:white;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+[data-theme=dark] body:has(.welcome,.admin-home,.faculty-view), [data-theme=dark] #dialog:has(.session-setup) {
+  --paper:#101d29; --surface:#192b39; --dialog-surface:#192b39; --ink:#f1f8fb; --text:#e2eef5;
+  --muted:#b3c7d5; --line:#344b5a; --green:#80ead0; --soft:#204740; --lime:#aaf1d6;
+  --action-border:#436172; --action-primary:#aaf1d6; --action-primary-text:#103338; --action-primary-hover:#cff9e6;
+}
+#app :is(.admin-home,.faculty-view,.welcome) :is(.panel,.topbar,.account-dropdown,.session-card,.timebox,.metric),
+#dialog:has(.session-setup) { background:var(--surface); color:var(--ink); border-color:var(--line) }
+#app :is(.admin-home,.faculty-view,.welcome) :is(input,textarea,select), #dialog .session-setup :is(input,textarea,select) {
+  background:var(--surface); border:1px solid var(--action-border); color:var(--ink); border-radius:10px;
+}
+#app :is(.admin-home,.faculty-view,.welcome) label, #dialog .session-setup label { color:var(--text); font-weight:550 }
+#app :is(.welcome,.admin-home) .brand { color:var(--ink); letter-spacing:-.03em }
+#app :is(.welcome,.admin-home) .brand small { color:var(--green); font-size:.75rem }
+#app .welcome-nav { align-items:center }
+#app .studio-landing .welcome-layout { align-items:stretch; grid-template-columns:1.13fr 1fr; gap:28px }
+#app .studio-intro { background:linear-gradient(145deg,#094446 12%,#09645e 58%,#42ac97); padding:44px 40px 310px; color:white }
+#app .studio-intro .kicker,.faculty-hero .kicker { color:#aaf1d6 }
+#app .studio-intro h1 { font:680 clamp(2.4rem,4vw,3.55rem)/1.08 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; letter-spacing:-.05em; margin:24px 0 16px; color:white }
+#app .studio-intro h1 span { color:#aaf1d6 }
+#app .studio-intro .lead { font-size:1.1rem; line-height:1.55; max-width:39ch; color:#e7f8f6 }
+.studio-intro .landscape { width:100% }
+#app .studio-access { padding:36px 40px; box-shadow:0 12px 40px #102f3e08 }
+#app .studio-access h2 { font-size:2rem }
+#app .studio-access .studio-access-note { margin:0 0 20px }
+#app .studio-reset { text-decoration:none; padding:0; min-height:36px; border:none; background:none; box-shadow:none; color:var(--green); font:inherit }
+#app .studio-reset:hover { text-decoration:underline }
+#app .studio-account-options summary { padding:5px 0 }
+#app .welcome.entry { max-width:660px; margin:auto }
+#app .entry h1 { font:650 2.2rem/1.16 "Segoe UI",system-ui,sans-serif; letter-spacing:-.04em }
+.entry .panel [data-action=submit] { width:100% }
+.admin-home { max-width:1160px }
+.admin-home .faculty-hero { padding:27px 32px }
+.faculty-hero h1 { color:white; font-size:2.35rem; margin:8px 0 }
+.faculty-hero .landscape { width:min(44%,415px) }
+#app .faculty-hero button.brief-action { background:#b4f7d8; border:none; color:#073f3f; padding-inline:20px }
+#app .faculty-hero button.brief-action:hover { background:white }
+.session-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:26px 0 14px }
+.session-heading h2 { font-size:1.35rem; margin:0 }
+.session-heading h2 span { color:var(--green); background:var(--soft); font-size:.95rem; padding:2px 9px; border-radius:20px }
+.admin-home .session-card { margin:10px 0; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:16px; align-items:center; border-radius:15px; padding:20px 24px }
+.admin-home .session-card .session-meta { margin:4px 0 0; font-size:.94rem; overflow-wrap:anywhere }
+.admin-home .session-card .session-status { font-size:.76rem; background:var(--soft); color:var(--green); text-transform:capitalize; letter-spacing:0 }
+.admin-home .session-actions,.session-extra { display:flex; gap:8px; flex-wrap:wrap }
+.session-more summary { padding:6px; font-size:.94rem; font-weight:600 }
+.session-more .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.session-more[open] { grid-column:1/-1; border-top:1px solid var(--line); padding-top:8px }
+.session-extra { margin:6px 0 }
+.faculty-section, #app .admin-home main>details.panel { margin:14px 0; padding:0 20px; background:var(--surface); border:1px solid var(--line); border-radius:14px; min-width:0 }
+.faculty-section>summary,.admin-home main>details.panel>summary,.setup-choices>summary,.session-advanced>summary { color:var(--ink); font-weight:600; padding:14px 0 }
+.faculty-section[open],#app .admin-home main>details.panel[open] { padding-bottom:16px }
+.faculty-view .content { max-width:1300px; padding-top:24px }
+.faculty-view .page-heading { margin-bottom:16px }
+.faculty-view .page-heading h1 { margin:4px 0; font-size:2rem }
+.faculty-view .panel-head p { line-height:1.4 }
+.faculty-view .instructor-toolbar { background:var(--surface); border:1px solid var(--line); padding:12px 18px; border-radius:14px }
+.faculty-view .grid2 { align-items:start }
+.faculty-view .faculty-section .panel { margin-bottom:10px }
+#dialog:has(.session-setup) { width:min(880px,calc(100% - 24px)); max-height:94dvh; border-radius:22px; padding:26px 32px }
+#dialog:has(.session-setup) .dialog-toolbar { margin:-26px -32px 16px; top:-26px; padding:10px 24px; background:var(--surface); z-index:5 }
+#dialog:has(.session-setup) h2 { font-size:1.8rem; letter-spacing:-.04em; margin:0 0 22px }
+#dialog .session-setup { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 32px }
+#dialog .session-setup>details { grid-column:1/-1; border-top:1px solid var(--line) }
+#dialog .session-setup>fieldset { margin-bottom:16px }
+#dialog .session-setup legend { font-size:.82rem; letter-spacing:.09em; color:var(--green) }
+#dialog .session-setup textarea { min-height:110px; line-height:1.45 }
+#dialog .session-setup .form-note { font-size:.93rem; line-height:1.45 }
+#dialog .session-setup [data-phase-allocation] { padding:14px; background:var(--soft); color:var(--ink); border-radius:10px }
+#dialog .session-setup [data-product-preview] { width:100%; height:auto }
+#dialog .session-setup .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:center }
+#dialog #modal-form:has(.session-setup) .form-actions { margin-top:0; background:var(--surface); bottom:-26px; z-index:3 }
+@media(max-width:850px) {
+  #app .studio-landing .welcome-layout { grid-template-columns:minmax(0,1fr); gap:16px }
+  #app .studio-intro { min-height:0; padding:22px }
+  #app .studio-intro h1 { font-size:clamp(1.6rem,5vw,2.4rem); margin:0; max-width:70% }
+  #app .studio-intro .lead,#app .studio-intro .kicker { display:none }
+  .studio-intro .landscape { width:35% }
+  #app .studio-access { padding:24px }
+  .admin-home .session-card { grid-template-columns:minmax(0,1fr) auto; gap:10px; padding:16px }
+  .admin-home .session-identity { grid-column:1/-1 }
+}
+@media(max-width:650px) {
+  #dialog .session-setup,#dialog .session-setup .form-grid { grid-template-columns:minmax(0,1fr); gap:0 }
+  #dialog:has(.session-setup) { padding:20px }
+  #dialog:has(.session-setup) .dialog-toolbar { margin:-20px -20px 16px; top:-20px }
+  #dialog #modal-form:has(.session-setup) .form-actions { bottom:-20px }
+  .admin-home .faculty-hero { padding:22px 18px 78px }
+  .faculty-hero .landscape { width:48% }
+  .faculty-hero h1 { font-size:1.95rem }
+  .admin-home .session-card { grid-template-columns:minmax(0,1fr) }
+  .admin-home .session-actions .session-action-hint { flex:1 1 76px }
+  .admin-home .session-actions button { padding-inline:8px }
+  .session-more summary { padding:2px }
+  #app .studio-intro h1 { max-width:100%; font-size:1.48rem }
+  #app .studio-intro { padding:18px 14px }
+  .studio-intro .landscape { width:31% }
+  #app .welcome-nav .brand { font-size:1rem }
+}
+
+#app .session-status[data-status=paused] { background:#fff1cf; color:#7a4c02 }
+[data-theme=dark] #app .session-status[data-status=paused] { background:#493920; color:#ffda90 }
+#app .control-grid .clock-dial { stroke:var(--green) }
+#app .control-grid .clock-toggle { background:var(--action-primary); color:var(--action-primary-text); border:none }
+#app .control-grid .clock-toggle:hover { background:var(--action-primary-hover) }
+.control-grid .clock-face { width:min(220px,100%) }
+.control-grid .clock-time { font-size:2rem }
+.control-grid .clock-face-content { gap:3px }
+.control-grid .clock-rate { font-size:1.15rem }
+.control-grid .clock-status,.control-grid .clock-speed-hint { margin-bottom:12px }
+.control-tools { min-width:0 }
+.control-tools>.panel .toolbar { margin:0 }
+.control-tools>.faculty-section[open] { overflow:auto }
+.control-grid:has(.control-tools>.faculty-section[open]) { grid-template-columns:minmax(0,1fr) }
+.control-grid:has(.control-tools>.faculty-section[open]) .admin-clock { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center }
+.control-grid:has(.control-tools>.faculty-section[open]) .clock-face { grid-row:1/5 }
+@media(max-width:760px) {
+  .control-grid:has(.control-tools>.faculty-section[open]) .admin-clock { display:block }
+}
+#dialog:has(.session-setup) { scroll-padding-block:82px 100px }
+#dialog:has(.session-setup) .dialog-toolbar .close { background:var(--surface); color:var(--text); border-color:var(--line) }
+@media(max-width:980px) {
+  .faculty-view .control-grid { grid-template-columns:minmax(0,1fr) }
+}
