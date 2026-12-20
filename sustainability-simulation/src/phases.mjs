@@ -1,5 +1,5 @@
-import { quoteScores } from './opponents.mjs?v=ea0d030e9a26';
-import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=ea0d030e9a26';
+import { quoteScores } from './opponents.mjs?v=1f4a91a6c0b4';
+import { advance, applyCommand, createSession, fail, integer, profit } from './engine.mjs?v=1f4a91a6c0b4';
 
 export const phaseNames = {
   training: 'Training', main: 'Main play', supply: 'Supply chain disruptions',
@@ -8,27 +8,30 @@ export const phaseNames = {
 export const defaultPhases = Object.keys(phaseNames).map(id => ({ id, mode: id === 'training' ? 'team' : 'class' }));
 
 export function teamVersions(s) {
-  if (s.status !== 'paused' || !s.course) return {};
+  if (!s.course || !['paused','running'].includes(s.status)) return {};
   const mode = s.course.plan[s.course.index]?.mode;
   if (mode === 'class') {
-    // While paused, rival decisions cannot change this firm's own books.
-    // Bind approval to the firm's last decision and the instructor's settings.
+    // Tick-independent purchasing is safe only while the same team, phase,
+    // terms and buying history still apply. Include automatic replenishments.
     const last = new Map();
     for (const entry of s.audit) {
       if (entry.companyId && entry.command.type !== 'message') last.set(entry.companyId, entry.id);
     }
     return Object.fromEntries(s.companies.filter(c => !c.bot).map(c => [
-      c.id, ['class', c.id, s.course.index, s.hour, s.course.controlVersion || 0, last.get(c.id) || 0].join('/')
+      c.id, [s.status === 'running' ? 'buy' : 'class', c.id, s.course.index,
+        s.status === 'running' ? c.purchases.length : s.hour,
+        s.course.controlVersion || 0, last.get(c.id) || 0].join('/')
     ]));
   }
-  if (mode !== 'team') return {};
+  if (s.status !== 'paused' || mode !== 'team') return {};
   return Object.fromEntries(s.companies.filter(c => !c.bot).map(c => [c.id, [c.id, s.course.index, s.course.controlVersion || 0, s.course.lanes[c.id]?.version || 0].join('/')]));
 }
 export function sameTeamDecision(actor, request, versions) {
-  // Purchases consume shared supplier stock. Keep exact revisions for them
-  // and for any new command until its dependencies have been reviewed.
+  // The engine reserves stock and checks capacity and credit on the current
+  // transactional state. A rival's purchase never changes the quoted terms.
+  if (typeof request.teamVersion === 'string' && request.teamVersion.startsWith('buy/') && request.command?.type !== 'purchase') return false;
   if (typeof request.teamVersion === 'string' && request.teamVersion.startsWith('class/') &&
-      !['invest', 'offer', 'dispatch', 'shifts', 'staff', 'energy', 'budget', 'reorder'].includes(request.command?.type)) return false;
+      !['purchase', 'invest', 'offer', 'dispatch', 'shifts', 'staff', 'energy', 'budget', 'reorder'].includes(request.command?.type)) return false;
   return actor.role === 'student' && request.command?.type !== 'message' && Number.isSafeInteger(request.revision) && request.revision >= 0 &&
     typeof request.teamVersion === 'string' && versions?.[actor.companyId] === request.teamVersion;
 }

@@ -1,4 +1,4 @@
-import { purchase, dispatch } from './engine.mjs?v=ea0d030e9a26';
+import { purchase, dispatch } from './engine.mjs?v=1f4a91a6c0b4';
 
 export function appeal(s, market, c, offer) {
   const footprint = c.inventory.panel.qty ? c.inventory.panel.carbon / c.inventory.panel.qty : 75;
