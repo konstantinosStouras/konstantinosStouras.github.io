@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=c06787f4c404';
-import { supplierEvidence } from './src/supply-performance.mjs?v=c06787f4c404';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=c06787f4c404';
-import { createMessageSounds } from './src/message-sounds.mjs?v=c06787f4c404';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=c06787f4c404';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=c06787f4c404';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=c06787f4c404';
-import { watchSession } from './src/session-updates.mjs?v=c06787f4c404';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=55f4eaa81033';
+import { supplierEvidence } from './src/supply-performance.mjs?v=55f4eaa81033';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=55f4eaa81033';
+import { createMessageSounds } from './src/message-sounds.mjs?v=55f4eaa81033';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=55f4eaa81033';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=55f4eaa81033';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=55f4eaa81033';
+import { watchSession } from './src/session-updates.mjs?v=55f4eaa81033';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -365,7 +365,7 @@ async function enter() {
   try {
     page = user.role === 'instructor' ? 'admin' : 'overview';
     channel = 'all'; selectedPanel = null; report = 'profit'; reportRange = 30; selectedCompanies.clear();
-    openPanels.clear(); purchaseItem = tariffShift = shiftDraft = undefined; showOrderHistory = false; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
+    openPanels.clear(); purchaseItem = tariffShift = shiftDraft = heldMessage = undefined; showOrderHistory = reachableOnly = false; shipmentFilter = 'all'; routeExample = 10; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
     restoreWorkspaceView();
     await load();
   }
@@ -410,7 +410,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=c06787f4c404')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=55f4eaa81033')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -451,7 +451,7 @@ async function enterTest(client) {
   state = view.state; actor = view.actor; user = actor; sessionId = state.id; preview = undefined;
   sessions = []; page = actor.role === 'instructor' ? 'admin' : 'overview';
   channel = 'all'; selectedPanel = null; report = 'profit'; reportRange = 30; selectedCompanies.clear();
-  openPanels.clear(); purchaseItem = tariffShift = shiftDraft = undefined; showOrderHistory = false; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
+  openPanels.clear(); purchaseItem = tariffShift = shiftDraft = heldMessage = undefined; showOrderHistory = reachableOnly = false; shipmentFilter = 'all'; routeExample = 10; inventoryCategories.clear(); inventoryCategories.add('finished'); inventoryCategories.add('component');
   restoreWorkspaceView();
   // Fetch an authorized test instructor preview before the first render.
   if (preview) state = (await client.call('view', { preview })).state;
@@ -476,7 +476,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient();
+  const client = (await import('./src/test-client.mjs?v=55f4eaa81033')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -493,7 +493,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient();
+      const client = (await import('./src/test-client.mjs?v=55f4eaa81033')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -736,10 +736,10 @@ const studentPanels = {
   inventory: ['Inventory', 'supply', () => inventoryPanel(true)],
   suppliers: ['Purchasing', 'supply', () => suppliersPanel(true)],
   purchases: ['Purchase history', 'supply', () => purchasesPanel(true)],
-  shipments: ['Shipment history', 'orders', () => shipmentsPanel(true)],
+  shipments: ['Deliveries', 'orders', () => shipmentsPanel(true) + decisionDetails('tracking-notes', 'Delivery notes', businessUpdatesPanel(true))],
   replenishment: ['Replenishment', 'supply', () => replenishmentPanel(true)],
   logistics: ['Logistics', 'supply', () => logisticsPanel(true)],
-  orders: ['Orders & dispatch', 'orders', () => ordersPanel(true) + dispatchAssistantPanel() + businessUpdatesPanel(true)],
+  orders: ['Customer orders', 'orders', deliveryWorkspace],
   offers: ['Sales offers', 'orders', () => offersPanel(true)],
   production: ['Production', 'production', productionPage],
   finance: ['Finance', 'finance', financePage],
@@ -754,7 +754,7 @@ let activePaneResize = null, draggingPanel = null;
 let selectedPanel = null;
 const inventoryCategories = new Set(['finished', 'component']);
 const workspaceTools = [
-  { id: 'operations', title: 'Operations', label: 'Ops', icon: 'admin', description: 'Purchases, events, stock, production and deliveries.', student: ['suppliers', 'events', 'inventory', 'production', 'offers', 'logistics', 'orders', 'report-history', 'replenishment'] },
+  { id: 'operations', title: 'Operations', label: 'Ops', icon: 'admin', description: 'Purchases, events, stock, production and deliveries.', student: ['suppliers', 'events', 'inventory', 'production', 'offers', 'logistics', 'orders', 'shipments', 'report-history', 'replenishment'] },
   { id: 'finance', title: 'Finance & energy', label: 'Funding', icon: 'coins', description: 'Forecast cash, use banking and compare energy contracts.', student: ['finance', 'report-cashflow', 'energySuppliers', 'investments'] },
   { id: 'sales', title: 'Report library', label: 'Reports', icon: 'edit', description: 'Browse financial, operational, sales and market reports.', categories: true },
   { id: 'logistics', title: 'Deliver', label: 'Deliver', icon: 'truck', description: 'Review incoming orders and dispatch finished products.', student: ['orders'] },
@@ -778,7 +778,7 @@ function workspaceDestinations(tool, admin, visible) {
 function selectedWorkspaceTool(admin, visible) {
   const panels = [...openPanels].filter(id => studentPanelVisible(id, visible));
   const destination = page === 'workspace' ? (panels.includes(selectedPanel) ? selectedPanel : panels.at(-1)) : page;
-  if (destination === 'orders') return 'logistics';
+  if (destination === 'orders' || destination === 'shipments') return 'logistics';
   if (destination?.startsWith('report-') && destination !== 'report-cashflow' && destination !== 'report-history') return 'sales';
   if (destination === 'finance' || destination === 'banking') return 'finance';
   return workspaceTools.find(tool => tool.page === destination || (tool.channel && destination === 'messages') || tool.student?.includes(destination))?.id;
@@ -827,7 +827,7 @@ function studentPanelVisible(id, visible) {
 let expandedWorkspaceMenu = null;
 const reportCategories = [...new Set(Object.values(operationalReports).map(([category]) => category))];
 function workspaceFlyouts(admin, visible) {
-  const labels = { suppliers: 'Purchasing', orders: 'Deliver', logistics: 'Logistics services' };
+  const labels = { suppliers: 'Purchasing', orders: 'Customer orders', logistics: 'Logistics services' };
   const entry = id => button('open-workspace-panel', labels[id] || studentPanels[id][0], id, 'menu-entry');
   const menus = workspaceTools.filter(tool => tool.student?.length > 1).map(tool => `<div id="menu-${tool.id}" class="workspace-flyout" aria-label="${tool.title}" hidden><div class="menu-heading">${tool.title}</div>${workspaceDestinations(tool, admin, visible).map(entry).join('')}</div>`);
   menus.push(`<div id="menu-sales" class="workspace-flyout" aria-label="Reporting" hidden><input type="search" class="report-search" aria-label="Find a report" placeholder="Find a report"><div class="report-matches" hidden></div><div class="report-index"><div class="menu-heading">Start here</div>${['servicePerformance','income','energy'].map(id => entry('report-' + id)).join('')}<div class="menu-heading">All reports by topic</div>${reportCategories.map((category, i) => `<button type="button" class="menu-entry menu-category" data-action="report-category" data-id="${i}" aria-expanded="false" aria-controls="menu-category-${i}">${esc(category)}<span aria-hidden="true">›</span></button>`).join('')}</div></div>`);
@@ -900,7 +900,7 @@ document.addEventListener('keydown', event => {
 function forthcomingEventsPanel() {
   const events = state.events.filter(e => e.status === 'pending' && e.companyId === company()?.id).sort((a, b) => a.at - b.at);
   const names = { purchaseReceipt: 'Components arrive', purchasePayment: 'Supplier payment', customerReceipt: 'Customer delivery', customerPayment: 'Customer payment', freightPayment: 'Freight payment', energy: 'Energy contract activation', shifts: 'Shift change', staff: 'Staffing change', investment: 'Investment activation', loanFunding: 'Loan funding', loanRepayment: 'Loan repayment', depositMaturity: 'Deposit maturity' };
-  return panel('', 'All pending commitments, including events beyond the session end.', table(['Time', 'Event', 'Description', 'Status'], events.map(e => [sortCell(simDate(e.at), e.at), esc(names[e.type] || e.type), esc(unitText(e.description)), esc(e.blocked || (e.at > state.endHour ? 'Beyond session end' : 'Scheduled'))]), 'No forthcoming events.'));
+  return decisionBrief('reports', 'Scheduled activity', number(events.length) + ' pending events', events.length ? 'Next scheduled event · ' + simDate(events[0].at) + '. Check whether it falls before the session ends.' : 'Future deliveries, payments and changes will appear here.') + panel('', 'Includes commitments beyond the session end.', table(['Time', 'Event', 'Description', 'Status'], events.map(e => [sortCell(simDate(e.at), e.at), esc(names[e.type] || e.type), esc(unitText(e.description)), esc(e.blocked || (e.at > state.endHour ? 'Beyond session end' : 'Scheduled'))]), 'No forthcoming events.'));
 }
 const businessFeeds = new Map();
 function businessFeedState() {
@@ -1105,7 +1105,7 @@ function landscape() {
 
 function studentWorkspace(visible) {
   const panels = [...openPanels].filter(id => studentPanelVisible(id, visible));
-  if (!panels.length) return '<p class="empty">Choose a tool from the left menu to open its panel here.</p>';
+  if (!panels.length) return '<p class="empty">Choose a tool from the menu to open its panel here.</p>';
   return '<div class="student-panels" data-view-key="student-panels">' + panels.map(id => {
     const [label, , renderPanel] = studentPanels[id];
     return '<section class="student-pane" data-pane-id="' + id + '" data-view-key="pane-' + id + '" aria-labelledby="pane-' + id + '"><div class="pane-title" title="Drag onto the left or right side to compare, or the top or bottom to stack"><h2 id="pane-' + id + '" tabindex="-1">' + label + '</h2><div class="pane-controls">' +
@@ -1123,7 +1123,7 @@ function studentWorkspace(visible) {
 function paneLayoutStyle(id) {
   const layout = panelLayouts.get(id) || {};
   if (layout.half && !layout.full) return '--pane-width:max(280px, calc(50% - 8px));' + (layout.height ? 'height:' + layout.height + 'px;' : '');
-  const full = layout.full || (!layout.width && ['orders', 'production', 'finance', 'energy', 'messages', 'suppliers', 'inventory', 'banking', 'energySuppliers', 'investments'].includes(id)) || (!layout.width && id.startsWith('report-'));
+  const full = layout.full || (!layout.width && ['orders', 'shipments', 'logistics', 'offers', 'events', 'replenishment', 'production', 'finance', 'energy', 'messages', 'suppliers', 'inventory', 'banking', 'energySuppliers', 'investments'].includes(id)) || (!layout.width && id.startsWith('report-'));
   return '--pane-width:' + (full ? '100%' : (layout.width || 560) + 'px') + ';' + (layout.height ? 'height:' + layout.height + 'px;' : '');
 }
 function applyPaneLayout(pane) {
@@ -1432,25 +1432,72 @@ function overviewPage() {
 function instructorOverview() {
   return `<div class="metrics">${metric('Participating companies', state.companies.length, 'Shared scenario and clock', 'overview')}${metric('Completed days', state.snapshots.length, 'Immutable daily snapshots', 'reports')}${metric('Pending outcomes', state.events.filter(e => e.status === 'pending').length, 'Includes payments and arrivals', 'orders')}${metric('Session duration', `${number(state.endHour / 24)} days`, `${number(Math.max(0, state.endHour - state.hour))} h remaining`, 'admin')}</div>${panel('Company comparison', 'Live values · select a company above for read-only preview', table(['Company', 'Cash', 'Net profit', 'Ready stock', 'Open units', ''], state.companies.map(c => [esc(c.name), sortCell(money(c.cash), c.cash), sortCell(money(c.profit), c.profit), c.inventory, c.openUnits, button('preview', 'Preview', c.id, 'small')])))}<div class="grid2">${panel('Net profit over time', 'Cumulative EUR · daily close', chart('profit', 'EUR'))}${panel('Carbon over time', 'Cumulative kg CO₂e · daily close', chart('emissions', 'kg CO₂e'))}</div>`;
 }
+function orderSummary(waiting) {
+  const stock = company().inventory?.panel?.qty;
+  const routes = state.catalog?.routes?.filter(r => r.enabled) || [];
+  const minHours = Math.min(...routes.map(r => r.hours));
+  const missed = waiting.filter(o => o.dueAt < state.hour).length;
+  const due = waiting.filter(o => o.dueAt >= state.hour && o.dueAt <= state.hour + 24).length;
+  const advice = !waiting.length ? 'Check deliveries to see which shipments have reached customers.' :
+    ['completed','archived'].includes(state.status) ? 'These orders still had units awaiting dispatch at the end of the session.' :
+    !routes.length ? 'No routes are enabled. Ask your instructor about transport options.' :
+    stock === 0 ? 'No finished stock is available. Check which materials are limiting production.' :
+    'The fastest route takes ' + number(minHours) + ' h before delays. Aim to arrive within the last 24 hours before the deadline.';
+  return decisionBrief('orders', 'Customer orders', number(waiting.length) + (waiting.length === 1 ? ' order awaiting dispatch' : ' orders awaiting dispatch'), advice) +
+    `<div class="decision-stats"><div>Finished stock<strong>${stock == null ? '—' : number(stock) + ' units'}</strong></div><div>Due within 24 h<strong>${number(due)}</strong></div><div>Past deadline<strong>${number(missed)}</strong></div></div>`;
+}
+function deliverySummary(c) {
+  const moving = c.shipments.filter(s => s.receivedAt == null);
+  const received = c.shipments.filter(s => s.receivedAt != null);
+  const unpaid = received.filter(s => s.paidAt == null);
+  const next = moving.reduce((a,b) => !a || a.expectedAt > b.expectedAt ? b : a, null);
+  const note = next && ['completed','archived'].includes(state.status) ? 'These shipments had not reached customers when the session ended.' : !next ? 'Follow each shipment from dispatch to receipt and payment.' :
+    next.expectedAt <= state.hour ? 'A shipment has reached its estimated arrival time. Check delivery notes for delays.' :
+    'Next estimated arrival · ' + simDate(next.expectedAt) + '. Carrier delays can change this time.';
+  return decisionBrief('orders', 'Delivery tracking', number(total(moving, 'qty')) + (total(moving, 'qty') === 1 ? ' unit in transit' : ' units in transit'), note) +
+    `<div class="decision-stats"><div>Received by customers<strong>${number(total(received, 'qty'))} units</strong></div><div>Received, awaiting payment<strong>${number(unpaid.length)} ${unpaid.length === 1 ? 'shipment' : 'shipments'}</strong></div><div>Paid shipments<strong>${number(received.length - unpaid.length)}</strong></div></div>`;
+}
+function deliveryWorkspace() {
+  return ordersPanel(true) + decisionDetails('assistant', 'Dispatch assistant', dispatchAssistantPanel()) +
+    decisionDetails('delivery-notes', 'Delivery notes', businessUpdatesPanel(true));
+}
+function saleTiming() { return state.accounting?.revenueAt === 'dispatch' ? 'dispatch' : 'customer receipt'; }
 function offersPanel(embedded = false) {
   const c = company();
-  return `${panel(embedded ? '' : 'Sales offers', 'One transparent offer per market. Editing affects future orders.', table(['Market', 'Price / unit', 'Quantity band', 'Delivery promise', 'Payment after receipt', ''], c.offers.map(o => [esc(state.catalog.markets.find(m => m.id === o.marketId)?.name), sortCell(exactMoney(o.price), o.price), sortCell(`${o.min}–${o.max}`, o.min), sortCell(`${o.delivery} h`, o.delivery), sortCell(`${o.payment} h`, o.payment), `<div class="table-actions">${o.enabled ? '<span class="badge">Active</span>' : '<span class="badge amber">Off</span>'}${button('offer', 'Edit', o.id, 'small', !permitted('offers'))}</div>`])))}`;
+  const headline = embedded ? decisionBrief('orders', 'Market offers', number(c.offers.filter(o => o.enabled).length) + ' of ' + c.offers.length + ' offers active', 'Shorter promises can attract customers. Check the travel time you can afford before changing a promise.') : '';
+  return headline + `${panel(embedded ? '' : 'Sales offers', 'One transparent offer per market. Editing affects future orders.', table(['Market', 'Price / unit', 'Quantity band', 'Delivery promise', 'Payment after receipt', ''], c.offers.map(o => [esc(state.catalog.markets.find(m => m.id === o.marketId)?.name), sortCell(exactMoney(o.price), o.price), sortCell(`${o.min}–${o.max}`, o.min), sortCell(`${o.delivery} h`, o.delivery), sortCell(`${o.payment} h`, o.payment), `<div class="table-actions">${o.enabled ? '<span class="badge">Active</span>' : '<span class="badge amber">Off</span>'}${button('offer', 'Edit', o.id, 'small', !permitted('offers'))}</div>`])))}`;
 }
-let showOrderHistory = false;
+let showOrderHistory = false, reachableOnly = false, shipmentFilter = 'all', routeExample = 10;
+function canArriveNow(order, routes) {
+  return routes.some(r => r.enabled && state.hour + r.hours <= order.dueAt && state.hour + r.hours >= order.dueAt - 24);
+}
 function ordersPanel(embedded = false) {
   const c = company();
   const waiting = c.orders.filter(o => o.remaining).sort((a, b) => a.dueAt - b.dueAt);
-  const canFocus = embedded && waiting.length > 6 && permitted('offers');
+  const canFocus = embedded && waiting.length > 0 && (waiting.length > 6 || waiting.length < c.orders.length) && permitted('offers');
   const focus = canFocus && !showOrderHistory;
-  const orders = focus ? waiting.slice(0, 6) : c.orders.slice().reverse();
+  const eligible = focus && reachableOnly;
+  const queue = eligible ? waiting.filter(o => canArriveNow(o, state.catalog.routes)) : waiting;
+  const orders = focus ? queue.slice(0, 6) : c.orders.slice().reverse();
   const toggle = canFocus
-    ? button('order-history', focus ? 'Show all orders (' + number(c.orders.length) + ')' : 'Show six earliest due', '', 'small') : '';
+    ? button('order-history', focus ? 'All orders (' + number(c.orders.length) + ')' : 'Earliest due', '', 'small') : '';
 
-  return `${panel(embedded ? '' : 'Customer orders', focus ? 'Six earliest due · ' + number(waiting.length) + ' orders waiting. Check travel time against the promised arrival.' : 'Split shipments keep the original price and promise.', toggle + table(['Order / market', 'Original', 'To dispatch', 'Received', 'Promised arrival', ''], orders.map(o => [sortCell(`<strong>${esc(o.id)}</strong><small>${esc(o.customer)} · ${exactMoney(o.price)} / unit</small>`, o.createdAt), o.originalQty, o.remaining, o.received, sortCell(`${simDate(o.dueAt)}${o.remaining && o.dueAt < state.hour ? '<small class="danger">Overdue</small>' : ''}`, o.dueAt), button('dispatch', 'Dispatch', o.id, 'small', !permitted('offers') || !o.remaining)])))}`;
+  const lead = embedded ? orderSummary(waiting) + '<div class="toolbar order-switch">' +
+    '<strong>' + (eligible ? 'Within reach' : focus ? 'Earliest due' : 'Order history') + '</strong>' +
+    (focus && state.catalog?.routes ? button('reachable-orders', eligible ? 'Earliest due' : 'Within reach', '', 'small') : '') + toggle +
+    button('open-workspace-panel', 'Track deliveries →', 'shipments', 'small') + '</div>' : '';
+  return lead + `${panel(embedded ? '' : 'Customer orders', eligible ? 'Up to six orders with a route estimated to arrive in the promised window if sent now. Check stock and delay risk.' : focus ? 'Showing up to six open orders. Each split shipment has its own freight fee.' : 'Split shipments keep the original price and promise.', table(['Order / market', 'Original', 'To dispatch', 'Received', 'Promised arrival', ''], orders.map(o => [sortCell(`<strong>${esc(o.id)}</strong><small>${esc(o.customer)} · ${exactMoney(o.price)} / unit</small>`, o.createdAt), o.originalQty, o.remaining, o.received, sortCell(`${simDate(o.dueAt)}${o.remaining && o.dueAt < state.hour ? '<small class="danger">Overdue</small>' : ''}`, o.dueAt), button('dispatch', 'Dispatch', o.id, 'small', !permitted('offers') || !o.remaining)]), eligible ? 'No routes currently meet the arrival window. Check the earliest due orders.' : 'No orders yet.'))}`;
 }
 function shipmentsPanel(embedded = false) {
   const c = company();
-  return `${panel(embedded ? '' : 'Shipment history', 'Goods leave stock at dispatch; revenue is earned at customer receipt; cash follows the payment term.', table(['Shipment', 'Quantity', 'Route', 'Dispatched', 'Customer receipt', 'Paid'], c.shipments.slice().reverse().map(s => [`${esc(s.id)}<small>${esc(s.orderId)}</small>`, s.qty, esc(s.route), sortCell(simDate(s.dispatchedAt), s.dispatchedAt), sortCell(s.receivedAt === null ? `In transit<small>Estimate ${simDate(s.expectedAt)}</small>` : simDate(s.receivedAt), s.receivedAt), sortCell(s.paidAt === null ? 'Pending' : simDate(s.paidAt), s.paidAt)])))}`;
+  const options = [['all','All shipments'],['moving','In transit'],['unpaid','Awaiting payment'],['paid','Paid']];
+  const shipments = c.shipments.filter(sh => !embedded || shipmentFilter === 'all' ||
+    (sh.receivedAt == null ? 'moving' : sh.paidAt == null ? 'unpaid' : 'paid') === shipmentFilter);
+  const lead = embedded ? deliverySummary(c) + '<div class="toolbar order-switch">' +
+    select('shipment-filter', 'Show deliveries', options, shipmentFilter) + button('open-workspace-panel','Customer orders →','orders','small') + '</div>' : '';
+  const terms = saleTiming() === 'dispatch' ? 'Sales are recorded at dispatch. Payment terms start at customer receipt.' :
+    'Sales are recorded when the customer receives the goods. Payment follows the agreed terms.';
+  return lead + `${panel(embedded ? '' : 'Shipment history', terms, table(['Shipment', 'Quantity', 'Route', 'Dispatched', 'Customer receipt', 'Paid'], shipments.reverse().map(s => [`${esc(s.id)}<small>${esc(s.orderId)}</small>`, s.qty, esc(s.route), sortCell(simDate(s.dispatchedAt), s.dispatchedAt), sortCell(s.receivedAt === null ? `In transit<small>Estimate ${simDate(s.expectedAt)}</small>` : simDate(s.receivedAt), s.receivedAt), sortCell(s.paidAt === null ? 'Pending' : simDate(s.paidAt), s.paidAt)])))}`;
 }
 function dispatchAssistantPanel() {
   const c = company();
@@ -1572,7 +1619,29 @@ function suppliersPanel(embedded = false) {
   return '<div data-supplier-choices>' + supplierChoices() + '</div>' +
     decisionDetails('suppliers', 'All suppliers, payment terms & ESG evidence', '<p>Supplier stock is shared across companies.</p>' + comparison);
 }
+function routeCosts(qty) {
+  const routes = state.catalog.routes.filter(r => r.enabled);
+  if (!routes.length) return '<p class="empty">No transport routes are enabled.</p>';
+  if (!Number.isSafeInteger(qty) || qty < 1 || qty > 1000000) return '<p role="status">Enter a whole number from 1 to 1,000,000 to compare routes.</p>';
+  return '<div class="choice-grid">' + routes.map(r => choiceCard(esc(r.name), exactMoney(r.fixed + r.unit * qty), 'total freight', [
+    ['Travel time', number(r.hours) + ' h'],
+    ['With maximum delay', number(r.hours + r.maxDelay) + ' h'],
+    ['Carrier reliability', number(r.reliability) + '%'],
+    ['Transport emissions', precise(r.carbonFixed + r.carbonUnit * qty) + ' kg CO₂e'],
+    ['Freight payment', r.term ? 'In ' + number(r.term) + ' h' : 'At dispatch']
+  ], '')).join('') + '</div>';
+}
+function routePlanner() {
+  const example = routeExample;
+  return decisionBrief('orders', 'Transport options', 'Compare one shipment', 'A faster route can protect a deadline. Larger shipments spread the fixed fee across more units.') +
+    `<div class="toolbar route-example"><label>Units in this example<input name="route-example" type="number" min="1" max="1000000" step="1" value="${example}"></label>
+    <span class="form-note">Changing this quantity does not dispatch an order.</span></div>
+    <div data-route-costs aria-live="polite">${routeCosts(example)}</div>` +
+    decisionDetails('rates','Fixed fees, unit costs and emissions',logisticsPanel(false)) +
+    (workspaceFeatureVisible('orders') ? button('open-workspace-panel','View customer orders →','orders','text-link') : '');
+}
 function logisticsPanel(embedded = false) {
+  if (embedded) return routePlanner();
   return `${panel(embedded ? '' : 'Logistics services', 'Compare the enabled routes before dispatching a customer order.', table(['Route', 'Duration', 'Cost / shipment', 'Cost / unit', 'Delivery accuracy', 'Transport CO₂e'], state.catalog.routes.filter(r => r.enabled).map(r => [esc(r.name), sortCell(`${r.hours} h`, r.hours), sortCell(exactMoney(r.fixed), r.fixed), sortCell(exactMoney(r.unit), r.unit), sortCell(`${r.reliability}% on time<small>Up to ${r.maxDelay} h extra</small>`, r.reliability), sortCell(`${precise(r.carbonFixed)} kg / shipment<small>${precise(r.carbonUnit)} kg / unit</small>`, r.carbonFixed)]), 'No transport routes are enabled.'))}`;
 }
 function purchasesPanel(embedded = false) {
@@ -1581,7 +1650,8 @@ function purchasesPanel(embedded = false) {
 }
 function replenishmentPanel(embedded = false) {
   const c = company();
-  return `${panel(embedded ? '' : 'Replenishment policies', 'A policy includes available + incoming stock to avoid duplicate orders.', `<p class="form-note">${esc(c.autoStatus.purchasing || 'Install the replenishment assistant to automate your policies.')}</p>${table(['Item', 'Reorder at or below', 'Order quantity', 'State', ''], ['cell', 'frame', 'controller'].map(key => [itemName(state, key), c.reorder[key]?.point ?? '—', c.reorder[key]?.qty ?? '—', c.reorder[key]?.enabled ? 'Enabled' : 'Off', button('reorder', 'Set policy', key, 'small', !permitted('investments'))]))}`)}`;
+  const lead = embedded ? decisionBrief('supply','Automatic purchasing','When should you reorder?', 'Compare the stock you use during delivery time with the quantity you keep in reserve.') : '';
+  return lead + `${panel(embedded ? '' : 'Replenishment policies', 'A policy includes available + incoming stock to avoid duplicate orders.', `<p class="form-note">${esc(c.autoStatus.purchasing || 'Install the replenishment assistant to automate your policies.')}</p>${table(['Item', 'Reorder at or below', 'Order quantity', 'State', ''], ['cell', 'frame', 'controller'].map(key => [itemName(state, key), c.reorder[key]?.point ?? '—', c.reorder[key]?.qty ?? '—', c.reorder[key]?.enabled ? 'Enabled' : 'Off', button('reorder', 'Set policy', key, 'small', !permitted('investments'))]))}`)}`;
 }
 function supplyPage() {
   return inventoryPanel() + suppliersPanel() + logisticsPanel() + purchasesPanel() + replenishmentPanel();
@@ -1749,7 +1819,23 @@ function reorderDefaults(id) {
 function helpPage() {
   const recipe = Object.entries(productionRecipe(state)).map(([key, qty]) => `${number(qty)} × ${esc(itemName(state, key))}`).join(' + ');
   const section = (id, title, body) => `<details class="help-section" data-view-key="help-${id}"><summary>${title}</summary><div class="help-section-body">${body}</div></details>`;
-  return `<div class="help-guide"><section class="help-start panel"><p class="eyebrow">Start here</p><h2>A clear decision cycle</h2><p>Run your company by balancing delivery promises, production, cash and carbon. Work through these four checks whenever the simulation advances.</p><ol class="help-steps"><li><strong>Review commitments</strong><span>Find the earliest customer deadlines and quantities still to dispatch.</span></li><li><strong>Check supply</strong><span>Compare finished stock, component shortages and incoming deliveries.</span></li><li><strong>Plan production</strong><span>Match shifts, workers and machines to the materials you can use.</span></li><li><strong>Deliver and review</strong><span>Choose a feasible route, then check receipts, cash and daily results.</span></li></ol><div class="toolbar help-shortcuts">${button('nav', 'Open orders', 'orders', 'primary')}${button('nav', 'View inventory', 'supply')}${button('nav', 'View reports', 'reports')}</div></section><section class="help-data panel"><h2>About the supplier data</h2><p>The supplier data used in this simulation corresponds to real data collected from several suppliers. The sections below explain how to use the catalogue and how decisions affect the simulation.</p></section><h2 class="help-topics-heading">Explore the decisions</h2><div class="help-topics">
+  const steps = [
+    ['orders','Check promises','Which orders are due first?', 'Open orders','orders'],
+    ['supply','Check stock','Which component limits output?', 'View inventory','supply'],
+    ['production','Plan a shift','Can you cover the gap before dispatch?', 'Plan production','production'],
+    ['reports','Review results','Did deliveries improve without eroding profit?', 'View trends','reports']
+  ];
+  const guide = steps.filter(([key]) => !state.features || workspaceFeatureVisible(key));
+  const finished = ['archived','completed'].includes(state.status);
+  return `<div class="help-guide">
+    ${decisionBrief('reports', 'Play guide', finished ? 'Trace a decision to its outcome' : 'Follow one order from promise to payment',
+      'A delivery counts as on time when the whole order arrives in the promised window. Leave room for carrier delays.')}
+    <ol class="guide-path">${guide.map(([key,title,question,label,id],i) =>
+      `<li><span class="guide-step">${i+1}</span><h2>${title}</h2><p>${question}</p>${button('nav',label,id,'small')}</li>`).join('')}</ol>
+    <div class="lesson guide-example"><div class="kicker">Try this calculation</div>
+      <h2>Could you make ten more units?</h2>
+      <p>For ten finished units, you need ${Object.entries(productionRecipe(state)).map(([key,qty]) => number(qty * 10) + ' × ' + esc(itemName(state,key))).join(' + ')}. Compare those amounts with stock on hand before adding a shift.</p></div>
+    <h2 class="help-topics-heading">Look up a rule</h2><div class="help-topics">
     ${section('team', 'Team responsibilities and planning', '<p>Coordinate purchasing, inventory, production, deliveries and sales around one shared demand plan. Agree who checks each area, share changes in Messages and review the consequences together.</p><ul><li><strong>Purchasing:</strong> plan component orders from expected sales, current stock and supplier lead times.</li><li><strong>Inventory:</strong> monitor shortages and keep a sensible safety stock without tying up excessive cash.</li><li><strong>Production:</strong> choose shifts and capacity that match available materials and delivery commitments.</li><li><strong>Deliveries:</strong> prioritize customer deadlines and compare feasible transport routes.</li><li><strong>Sales:</strong> offer prices, quantities and promises the company can fulfil in each market.</li><li><strong>Analysis and planning:</strong> compare demand, competitor results, cash and profit; review funding needs and revise the plan before advancing time.</li></ul>')}
     ${section('clock', 'The clock, decisions and pending outcomes', '<p>The date at the top of the workspace is simulation time (UTC). While paused, you can still submit decisions, but production, deliveries and scheduled changes wait for the clock to advance.</p><p>A confirmation tells you whether a decision takes effect now or creates a future event. Check activation dates before relying on a new shift, worker, machine or energy contract. Accepted contracts retain their terms; there is no cancellation of committed contracts.</p><p>Open several panels to compare information. The highlighted sidebar button follows the selected panel. Use the × in a panel header to close it.</p>')}
     ${section('orders', 'Sales offers, orders and transport', '<p><strong>Sales offers:</strong> set price, minimum/maximum order quantity, delivery promise, payment terms and whether to accept new orders. Edits affect future orders; they do not rewrite existing promises. Demand is allocated every six simulation hours, influenced by price, delivery, payment, satisfaction, quality, marketing and enabled carbon preferences.</p><p><strong>Dispatch:</strong> choose an order, quantity and transport route. Partial shipments are allowed, and each shipment pays its own fixed freight fee. Dispatch reduces finished stock; customer receipt happens later.</p><p>The form shows hours remaining and each route’s arrival margin. Green means before the deadline; red means after it. Also check the margin with the full carrier delay. Arrival more than 24 hours early can incur a small satisfaction penalty, so green does not always mean ideal. Compare freight cost and carbon after checking feasibility.</p><p>Click a table heading for decreasing ▼, then increasing ▲, then original order. Sort <strong>Order / market</strong> increasing for the oldest order; sort <strong>Promised arrival</strong> increasing for the earliest deadline.</p>')}
@@ -1769,8 +1855,9 @@ function helpPage() {
       ['Financial and performance metrics', 'Income statement', 'income'],
       ['Financial and performance metrics', 'Gross profit, net profit and margins', 'profitability']
     ].map(([area, measure, id]) => [area, measure, company() && studentPanelVisible('report-' + id, workspaceFeatureVisible) ? button('open-workspace-panel', operationalReports[id][1], 'report-' + id, 'small') : esc(operationalReports[id][1])])))}
-    ${section('reports', 'Reports and performance', '<p>Operational panels show live state. Reports show frozen snapshots taken at each midnight close, so today’s decisions may not appear in the chart yet.</p><p>Choose a measure and time window, select companies to compare, and open the exact-values table when you need precise numbers. Export CSV uses the selected report and time window. Daily sales and production are changes between closes; cash, inventory and cumulative measures describe each close.</p><p>Judge decisions across profit, cash, delivery service and carbon together. A high cash balance alone does not show whether customer promises are being met.</p>')}
+    ${section('reports', 'Reports and performance', '<p>Operational reports show live state or the period shown. Trends show frozen snapshots taken at each midnight close, so today’s decisions may not appear in the chart yet.</p><p>Choose a measure and time window, select companies to compare, and open the exact-values table when you need precise numbers. Export CSV uses the selected report and time window. Daily sales and production are changes between closes; cash, inventory and cumulative measures describe each close.</p><p>Judge decisions across profit, cash, delivery service and carbon together. A high cash balance alone does not show whether customer promises are being met.</p>')}
     ${section('messages', 'Messages, announcements and teamwork', '<p>Open <strong>Messages</strong> for one feed of instructor announcements, your team’s messages and conversations with the instructor. Each item names its conversation and sender.</p><p><strong>Show messages</strong> filters what you read. <strong>Send to</strong> chooses who receives your next message. Team messages stay inside your company; instructor conversations include your company and the instructor. Only instructors post class announcements.</p>')}
+    ${section('data', 'About the supplier data', '<p>The supplier data used in this simulation corresponds to real data collected from several suppliers.</p>')}
     ${section('troubleshooting', 'When an action does not work', '<ul><li><strong>Disabled control:</strong> check stock, feature permissions, pending changes and whether the session has ended.</li><li><strong>Production stopped:</strong> check the active shift, limiting component, staffing, machine capacity, storage and cash.</li><li><strong>State changed:</strong> review the refreshed quote before retrying. A confirmation is required before treating a decision as accepted.</li><li><strong>Connection interrupted:</strong> keep the draft and use the pending-decision retry to avoid duplicating a commitment.</li><li><strong>Temporary test round:</strong> keep a test tab open. Test decisions are not saved as permanent classroom records.</li></ul>')}
     ${isTeacher() ? section('instructor', 'Instructor controls and decision timing', '<p>Session control manages the clock, feature visibility, decision permissions and future catalogue conditions. Company previews are read-only. Use announcements for class-wide guidance and instructor conversations for company-specific discussion.</p><p><strong>Student decision timing</strong> lists accepted decisions with real UTC timestamps and simulation times. Open a student’s history or export CSV. A rapid pattern is flagged for review at 4 decisions within 2 seconds or 6 within 10 seconds. Timing alone does not prove AI use; the indicator never changes grades or access.</p>') : ''}
     </div></div>`;
@@ -1894,6 +1981,11 @@ async function syncTyping(fromInput = false) {
   await job.pending;
 }
 document.addEventListener('input', event => {
+  if (event.target.name === 'route-example') {
+    if (event.target.validity.valid && Number.isSafeInteger(event.target.valueAsNumber)) routeExample = event.target.valueAsNumber;
+    event.target.closest('.pane-content').querySelector('[data-route-costs]').innerHTML = routeCosts(event.target.valueAsNumber);
+    return;
+  }
   if (event.target.matches?.('.report-search')) {
     const menu = event.target.closest('#menu-sales'), query = event.target.value.trim().toLowerCase();
     const matches = menu.querySelector('.report-matches');
@@ -1976,7 +2068,7 @@ function renderMessageText(text) {
 function messageComposer() {
   const tools = [['bold', '<b>B</b>', 'Bold'], ['italic', '<i>I</i>', 'Italic'], ['strike', '<s>S</s>', 'Strikethrough'], ['h1', 'H₁', 'Heading 1'], ['h2', 'H₂', 'Heading 2'], ['h3', 'H₃', 'Heading 3'], ['quote', '❝', 'Quote'], ['bullet', '• List', 'Bulleted list'], ['number', '1. List', 'Numbered list'], ['link', 'Link', 'Insert link'], ['image', 'Image', 'Insert image URL'], ['table', 'Table', 'Insert table']];
   const toolbar = `<div class="message-format-toolbar" role="group" aria-label="Message formatting">${tools.map(([id, label, title]) => `<button type="button" class="small" data-message-tool="${id}" title="${title}" aria-label="${title}">${label}</button>`).join('')}<button type="button" class="small" data-message-tool="preview" aria-expanded="false" aria-controls="message-preview">Preview</button></div>`;
-  return `<div class="message-compose-layout${isTeacher() ? ' with-ready-messages' : ''}"><div class="message-editor"><label for="message-text">Your message</label>${isTeacher() ? toolbar : ''}<textarea id="message-text" name="text" rows="8" maxlength="2000" placeholder="Share a decision, ask a question, or coordinate a next step…" required aria-describedby="message-writing-help"></textarea><p class="form-note" id="message-writing-help">${isTeacher() ? 'Select text and choose formatting, or write Markdown. Preview shows how students will see it. ' : ''}Up to 2,000 characters.</p>${isTeacher() ? '<div id="message-preview" class="message-body message-preview" hidden></div><details class="message-format-help" data-view-key="message-format-help"><summary>Formatting help</summary><p>Use **bold**, *italic*, ~~strikethrough~~, # headings, &gt; quotes, - bullet lists, or 1. numbered lists. Link and Image insert examples: replace the selected URL with an https:// address. Tables use | between columns and --- below the header. HTML is displayed as text.</p></details>' : ''}</div>${isTeacher() ? `<aside class="ready-messages" aria-labelledby="ready-messages-title"><h3 id="ready-messages-title">Ready messages</h3><p class="form-note">Add to your draft, then send when ready.</p>${readyMessages.map((text, i) => `<button type="button" data-ready-message="${i}">${esc(text)}</button>`).join('')}</aside>` : ''}</div>`;
+  return `<div class="message-compose-layout${isTeacher() ? ' with-ready-messages' : ''}"><div class="message-editor"><label for="message-text">Your message</label>${isTeacher() ? toolbar : ''}<textarea id="message-text" name="text" rows="${isTeacher() ? 8 : 5}" maxlength="2000" placeholder="Share a decision, ask a question, or coordinate a next step…" required aria-describedby="message-writing-help"></textarea><p class="form-note" id="message-writing-help">${isTeacher() ? 'Select text and choose formatting, or write Markdown. Preview shows how students will see it. ' : ''}Up to 2,000 characters.</p>${isTeacher() ? '<div id="message-preview" class="message-body message-preview" hidden></div><details class="message-format-help" data-view-key="message-format-help"><summary>Formatting help</summary><p>Use **bold**, *italic*, ~~strikethrough~~, # headings, &gt; quotes, - bullet lists, or 1. numbered lists. Link and Image insert examples: replace the selected URL with an https:// address. Tables use | between columns and --- below the header. HTML is displayed as text.</p></details>' : ''}</div>${isTeacher() ? `<aside class="ready-messages" aria-labelledby="ready-messages-title"><h3 id="ready-messages-title">Ready messages</h3><p class="form-note">Add to your draft, then send when ready.</p>${readyMessages.map((text, i) => `<button type="button" data-ready-message="${i}">${esc(text)}</button>`).join('')}</aside>` : ''}</div>`;
 }
 function refreshMessagePreview(form) {
   const preview = form.querySelector('#message-preview');
@@ -2020,17 +2112,30 @@ function editMessage(control) {
 }
 // End message formatting helpers.
 
+let heldMessage;
+function conversationKey() {
+  return JSON.stringify([connectionScope(), actor?.id, actor?.role, actor?.companyId, preview]);
+}
 function messagesPage() {
+  if (heldMessage && (heldMessage.key !== conversationKey() || !state.features.messaging.allowed || ['completed','archived'].includes(state.status))) heldMessage = undefined;
   const conversations = channelOptions(), options = [['all', 'All messages'], ...(company() ? [['business', 'Business updates']] : []), ...conversations];
   if (!options.some(x => x[0] === channel)) channel = 'all';
-  if (channel === 'business') return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>${businessUpdatesPanel()}`;
+  if (channel === 'business') return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>${heldMessage ? '<p class="form-note">Your draft is waiting. Switch back to a conversation to continue.</p>' : ''}${businessUpdatesPanel()}`;
   const labels = new Map(conversations);
   // The server already filters membership; also limit the feed to this role's channels.
   const messages = state.messages.filter(m => labels.has(m.channel) && (channel === 'all' || m.channel === channel));
   const recipients = conversations.filter(([id]) => isTeacher() || id !== 'announcements');
   const recipient = recipients.some(([id]) => id === channel) ? channel : recipients[0]?.[0];
-  const canSend = (state.status !== 'completed' || isTeacher()) && state.features.messaging.allowed && !!recipient;
-  return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}${company() ? button('business-updates', 'Business updates', '', 'small') : ''}<span class="form-note">Announcements and conversations appear together. Only messages available to your account are shown.</span></div>${panel(esc(options.find(x => x[0] === channel)?.[1]), 'Real and simulation times are shown separately.', `<div class="messages" data-view-key="messages">${messages.map(m => `<article class="message ${messageStyle(m)}"><div class="message-header">${m.channel === 'announcements' ? '<span>Instructor announcement</span>' : m.channel.startsWith('teacher:') ? `<span>${esc(labels.get(m.channel))}</span>` : ''}<span>${esc(m.senderName)}</span></div><div class="message-body">${m.role === 'instructor' ? renderMessageText(m.text) : `<p>${esc(m.text)}</p>`}</div><small>Real time: ${new Date(m.realAt).toLocaleString('en-GB')} · Simulation: ${simDate(m.hour)}</small></article>`).join('') || '<p class="empty">No messages in this view yet.</p>'}</div>${actor.role === 'student' && (channel === 'all' || channel === `team:${actor.companyId}`) ? '<p class="team-typing" data-team-typing role="status" aria-live="polite" aria-label="Team typing status"></p>' : ''}${canSend ? `<form id="message-form">${select('recipient', 'Send to', recipients, recipient)}<p class="form-note">Your message goes only to the selected conversation. Only instructors can post announcements.</p>${messageComposer()}${button('submit', 'Send message', '', 'primary')}<div class="error" role="alert"></div></form>` : '<p class="form-note">Messaging is read-only for your role or disabled.</p>'}`)}`;
+  const canSend = (!['completed','archived'].includes(state.status) || isTeacher()) && state.features.messaging.allowed && !!recipient;
+  const feed = `<div class="messages" data-view-key="messages">${messages.map(m => `<article class="message ${messageStyle(m)}"><div class="message-header">${m.channel === 'announcements' ? '<span>Instructor announcement</span>' : m.channel.startsWith('teacher:') ? `<span>${esc(labels.get(m.channel))}</span>` : ''}<span>${esc(m.senderName)}</span></div><div class="message-body">${m.role === 'instructor' ? renderMessageText(m.text) : `<p>${esc(m.text)}</p>`}</div><small>Real time: ${new Date(m.realAt).toLocaleString('en-GB')} · Simulation: ${simDate(m.hour)}</small></article>`).join('') || '<p class="empty">No messages in this view yet.</p>'}</div>${actor.role === 'student' && (channel === 'all' || channel === `team:${actor.companyId}`) ? '<p class="team-typing" data-team-typing role="status" aria-live="polite" aria-label="Team typing status"></p>' : ''}`;
+  const composer = `${canSend ? `<form id="message-form">${select('recipient', 'Send to', recipients, recipient)}${isTeacher() ? '<p class="form-note">Your message goes only to the selected conversation. Only instructors can post announcements.</p>' : '<p class="form-note">Changing the feed keeps your draft and its recipient.</p>'}${messageComposer()}${button('submit', 'Send message', '', 'primary')}<div class="error" role="alert"></div></form>` : '<p class="form-note">Messaging is read-only for your role or disabled.</p>'}`;
+  if (!isTeacher()) {
+    return `<div class="student-chat">
+      <div class="chat-feed"><div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>
+      ${feed}</div>
+      <aside class="chat-draft"><h3>${canSend ? 'New message' : 'Read only'}</h3>${composer}</aside></div>`;
+  }
+  return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}${company() ? button('business-updates', 'Business updates', '', 'small') : ''}<span class="form-note">Announcements and conversations appear together. Only messages available to your account are shown.</span></div>${panel(esc(options.find(x => x[0] === channel)?.[1]), 'Real and simulation times are shown separately.', `${feed}${composer}`)}`;
 }
 const studentDecisionTypes = new Set(['offer', 'purchase', 'writeOff', 'dispatch', 'shifts', 'staff', 'loan', 'deposit', 'energy', 'invest', 'reorder', 'budget']);
 function decisionTiming(audit = state?.audit || []) {
@@ -2262,7 +2367,7 @@ function openDispatch(id) {
   if (!o || o.remaining === 0) { modal('No open quantity to dispatch', '<p>This order has already been dispatched or is no longer available. Review your current orders.</p>'); return; }
   if (!routes.length) { modal('No transport routes available', '<p>The instructor has disabled all transport routes. Your order remains open. Ask the instructor to enable a route before dispatching.</p>'); return; }
   if (company().inventory.panel.qty < 1) { modal('No units available to dispatch', '<p>Your finished-goods inventory is empty. The order remains open. Receive any needed components and produce units, then return to dispatch.</p>'); return; }
-  modal(`Dispatch ${id}`, `<p id="dispatch-context" class="form-note"></p><p id="dispatch-deadline" class="dispatch-deadline"></p><div class="form-grid">${field('qty', 'Units to dispatch', Math.min(o.remaining, company().inventory.panel.qty), 'number', `min="1" max="${Math.min(o.remaining, company().inventory.panel.qty)}"`)}${select('routeId', 'Transport route', routes.map(r => [r.id, `${r.name} · ${r.hours} h`]), routes[0]?.id)}</div><div id="dispatch-quote" class="advice" aria-live="polite"></div><details class="dispatch-comparison" open><summary>Compare arrival times if dispatched now</summary><p class="form-note">Estimates use the simulation time shown above. If the clock is running, reopen this form for the latest estimate. Carrier delays can change the arrival time.</p><ul id="dispatch-route-timing"></ul></details><p id="dispatch-terms" class="form-note"></p>`, data => command({ type: 'dispatch', orderId: id, qty: value(data, 'qty'), routeId: data.get('routeId') }), 'Confirm dispatch');
+  modal(`Dispatch ${id}`, `<p id="dispatch-context" class="form-note"></p><p id="dispatch-deadline" class="dispatch-deadline"></p><div class="form-grid">${field('qty', 'Units to dispatch', Math.min(o.remaining, company().inventory.panel.qty), 'number', `min="1" max="${Math.min(o.remaining, company().inventory.panel.qty)}"`)}${select('routeId', 'Transport route', routes.map(r => [r.id, `${r.name} · ${r.hours} h`]), routes[0]?.id)}</div><div id="dispatch-quote" class="advice" aria-live="polite"></div><details class="dispatch-comparison"><summary>Compare arrival times if dispatched now</summary><p class="form-note">Estimates use the simulation time shown above. If the clock is running, reopen this form for the latest estimate. Carrier delays can change the arrival time.</p><ul id="dispatch-route-timing"></ul></details><p id="dispatch-terms" class="form-note"></p>`, data => command({ type: 'dispatch', orderId: id, qty: value(data, 'qty'), routeId: data.get('routeId') }), 'Confirm dispatch');
   const form = dialog.querySelector('form');
   form.refreshContext = () => updateDispatchContext(id, form, true);
   form.addEventListener('input', () => updateDispatchContext(id, form)); form.refreshContext();
@@ -2278,17 +2383,24 @@ function updateDispatchContext(id, form, refreshRoutes = false) {
   const remaining = order ? order.dueAt - state.hour : null;
   form.querySelector('#dispatch-deadline').textContent = order ? `As of simulation time ${simDate(state.hour)}. ${remaining > 0 ? `${number(remaining)}h remaining until the deadline` : remaining < 0 ? `Deadline passed ${number(-remaining)}h ago` : 'Deadline is now'}.` : '';
   form.querySelector('#dispatch-route-timing').innerHTML = order ? state.catalog.routes.filter(r => r.enabled).map(r => dispatchRouteTiming(order, r)).join('') : '';
-  form.querySelector('#dispatch-terms').textContent = order ? `Each split shipment pays its own fixed fee. Revenue is recognized at customer receipt, with payment ${order.payment} h later.` : '';
+  form.querySelector('#dispatch-terms').textContent = order ? `Each split shipment pays its own fixed fee. Sales are recorded at ${saleTiming()}. Payment follows customer receipt by ${order.payment} h.` : '';
   if (refreshRoutes) {
     const selected = choice.value, routes = state.catalog.routes.filter(r => r.enabled);
     if (selected && !routes.some(r => r.id === selected)) routes.push({ id: selected, name: 'Previously selected route unavailable', enabled: false });
-    choice.innerHTML = routes.map(r => `<option value="${esc(r.id)}" ${r.id === selected ? 'selected' : ''} ${r.enabled ? '' : 'disabled'}>${esc(r.name)}${r.enabled ? ` · ${r.hours} h${order ? ` (${arrivalTiming(order.dueAt - state.hour - r.hours)})` : ''}` : ''}</option>`).join('');
+    choice.innerHTML = routes.map(r => {
+      const timing = order && r.enabled ? ' (' + arrivalTiming(order.dueAt - state.hour - r.hours) + ')' : '';
+      const label = esc(r.name) + (r.enabled ? ' · ' + r.hours + ' h' : '');
+      return `<option value="${esc(r.id)}" title="${label}${esc(timing)}" ${r.id === selected ? 'selected' : ''} ${r.enabled ? '' : 'disabled'}>${label}</option>`;
+    }).join('');
     choice.value = selected;
   }
   const route = state.catalog.routes.find(r => r.id === choice.value && r.enabled), qty = Number(quantity.value);
   choice.setCustomValidity(route ? '' : 'Choose an available transport route.');
   if (!route || !order || !order.remaining || !stock) { quote.textContent = !route ? 'The selected route is unavailable. Choose an enabled route before submitting.' : 'Dispatch is currently unavailable. Your quantity and route draft have been preserved.'; return; }
-  quote.innerHTML = `<strong>${exactMoney(route.fixed + route.unit * qty)} freight ${route.term ? 'due ' + simDate(state.hour + route.term) : 'paid now'} · ${number(route.carbonFixed + route.carbonUnit * qty)} kg CO₂e</strong>Estimated arrival: ${simDate(state.hour + route.hours)} ${arrivalTimingHTML(order.dueAt - state.hour - route.hours)}.<br>${route.reliability}% on time; up to ${route.maxDelay} h carrier delay.${qty < order.remaining ? '<br>Partial dispatch: the unshipped quantity stays open.' : ''}${state.hour + route.hours > order.dueAt ? '<br>Expected late: satisfaction penalty at receipt.' : state.hour + route.hours < order.dueAt - 24 ? '<br>More than 24 h early: small satisfaction penalty at receipt.' : ''}`;
+  if (!Number.isSafeInteger(qty) || qty < 1 || qty > Math.min(order.remaining, stock)) {
+    quote.textContent = 'Enter a whole quantity from 1 to ' + number(Math.min(order.remaining, stock)) + ' to see the freight quote.'; return;
+  }
+  quote.innerHTML = `<strong>${exactMoney(route.fixed + route.unit * qty)} freight ${route.term ? 'due ' + simDate(state.hour + route.term) : 'paid now'} · ${number(route.carbonFixed + route.carbonUnit * qty)} kg CO₂e</strong>Estimated arrival · ${simDate(state.hour + route.hours)} ${arrivalTimingHTML(order.dueAt - state.hour - route.hours)}.<br>Carrier reliability ${route.reliability}% · up to ${route.maxDelay} h extra travel time.${qty < order.remaining ? '<br>The remaining units stay on order.' : ''}${state.hour + route.hours > order.dueAt ? '<br>Expected late. This reduces customer satisfaction.' : state.hour + route.hours < order.dueAt - 24 ? '<br>More than 24 h early: small satisfaction penalty at receipt.' : ''}`;
 }
 function openPurchase(id) {
   const supplier = state.catalog.suppliers.find(s => s.id === id);
@@ -2393,13 +2505,21 @@ async function action(name, id) {
       openWorkspaceMenu(id, true, true); return;
     }
     closeWorkspaceMenus(); closeMobileMenu();
-    if (tool.channel) { channel = 'all'; return action('nav', 'messages'); }
+    if (tool.channel) {
+      if (page === 'workspace' && openPanels.has('messages')) { root.querySelector('#pane-messages')?.focus(); return; }
+      if (!heldMessage) channel = 'all';
+      return action('nav', 'messages');
+    }
     if (tool.page) return action('nav', tool.page);
     const destination = workspaceDestinations(tool, isTeacher(), workspaceFeatureVisible)[0];
     if (destination) return action('open-workspace-panel', destination);
     return;
   }
-  if (name === 'order-history') { showOrderHistory = !showOrderHistory; render(); root.querySelector('[data-action="order-history"]')?.focus(); return; }
+  if (name === 'reachable-orders') {
+    reachableOnly = !reachableOnly;
+    render(); root.querySelector('[data-action="reachable-orders"]')?.focus(); return;
+  }
+  if (name === 'order-history') { reachableOnly = false; showOrderHistory = !showOrderHistory; render(); root.querySelector('[data-action="order-history"]')?.focus(); return; }
   if (name === 'report-back') { root.querySelector('#menu-sales').hidden = false; root.querySelector('#menu-category-' + id).hidden = true; const owner = root.querySelector('.menu-category[data-id="' + id + '"]'); owner.setAttribute('aria-expanded', 'false'); owner.focus(); return; }
   if (name === 'trend-scope') {
     selectedCompanies = new Set(id === 'mine' && company() ? [company().id] : []);
@@ -2473,6 +2593,10 @@ async function action(name, id) {
     if (name === 'close-panel' || (name === 'panel' && page === 'workspace' && openPanels.has(id) && selectedPanel === id)) {
       openPanels.delete(id);
       if (id === 'production') shiftDraft = undefined;
+      if (id === 'messages') heldMessage = undefined;
+      if (id === 'shipments') shipmentFilter = 'all';
+      if (id === 'orders') showOrderHistory = reachableOnly = false;
+      if (id === 'logistics') routeExample = 10;
       if (id === 'suppliers') purchaseItem = undefined;
       if (!openPanels.has('energy') && !openPanels.has('energySuppliers')) tariffShift = undefined;
       if (selectedPanel === id) selectedPanel = [...openPanels].filter(key => studentPanelVisible(key, workspaceFeatureVisible)).at(-1) || null;
@@ -2483,7 +2607,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (id === 'admin' && preview) { preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=c06787f4c404')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=55f4eaa81033')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2643,6 +2767,10 @@ document.addEventListener('submit', async event => {
 });
 document.addEventListener('change', async event => {
   const target = event.target;
+  if (target.name === 'shipment-filter') {
+    shipmentFilter = target.value;
+    render(); root.querySelector('[name=shipment-filter]')?.focus({ preventScroll:true }); return;
+  }
   if (target.form?.id === 'shifts-form') return updateSchedule(target.form);
   if (target.name?.startsWith('operational-')) {
     const id = target.closest('[data-report-id]').dataset.reportId;
@@ -2677,7 +2805,10 @@ document.addEventListener('change', async event => {
     if (target.name === 'report') { report = target.value; render(); }
     if (target.name === 'range') { reportRange = Number(target.value); render(); }
     if (target.name === 'channel') {
-      const draft = root.querySelector('#message-form textarea')?.value, recipient = root.querySelector('#message-form [name=recipient]')?.value;
+      const held = heldMessage?.key === conversationKey() ? heldMessage : undefined;
+      const draft = root.querySelector('#message-form textarea')?.value ?? held?.draft;
+      const recipient = root.querySelector('#message-form [name=recipient]')?.value ?? held?.recipient;
+      heldMessage = target.value === 'business' && draft ? { key:conversationKey(), draft, recipient } : undefined;
       channel = target.value; render();
       const textarea = root.querySelector('#message-form textarea'), choice = root.querySelector('#message-form [name=recipient]');
       if (textarea && draft) {
@@ -2692,7 +2823,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=55f4eaa81033')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

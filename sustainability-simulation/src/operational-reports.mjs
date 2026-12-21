@@ -1,5 +1,5 @@
-import { itemName } from './engine.mjs?v=c06787f4c404';
-import { supplyChainRows, supplierEvidence } from './supply-performance.mjs?v=c06787f4c404';
+import { itemName } from './engine.mjs?v=55f4eaa81033';
+import { supplyChainRows, supplierEvidence } from './supply-performance.mjs?v=55f4eaa81033';
 // Original reports derived from the authorized company view. Never infer or
 // expose competitors' private orders, customers, contracts or purchase records.
 export const operationalReports = {

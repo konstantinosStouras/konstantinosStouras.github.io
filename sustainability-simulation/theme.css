@@ -887,3 +887,62 @@ body:has(.student-view) #dialog {
   .trend-plot .chart text:first-child { display:none }
   .trend-plot .chart-line { stroke-width:4 }
 }
+
+/* Student fulfilment, team conversations and the play guide. */
+.order-switch { margin:16px 0 10px; align-items:center }
+.order-switch strong { font-size:1.16rem; margin-right:auto }
+.route-example { align-items:end; margin:0 0 16px }
+.route-example input { margin-top:5px; width:150px }
+[data-route-costs] .choice-grid { grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr)) }
+[data-route-costs] .choice-card dl { margin-bottom:0 }
+[data-route-costs] .choice-card dd { text-align:right }
+.student-view .student-pane[data-pane-id=messages] { border-radius:16px; border:1px solid var(--line); background:var(--card,#fff) }
+[data-theme=dark] .student-view .student-pane[data-pane-id=messages] { background:var(--paper) }
+.student-view [data-pane-id=messages] .pane-title { background:transparent; color:var(--ink); border-bottom:1px solid var(--line); padding:14px 20px }
+.student-view [data-pane-id=messages] .pane-title h2 { color:inherit; font-size:1.28rem }
+.student-view [data-pane-id=messages] .pane-content { padding:20px; container-type:inline-size }
+.student-chat { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr); align-items:start; gap:24px }
+.chat-feed,.chat-draft { min-width:0 }
+.chat-feed>.toolbar { justify-content:space-between; margin:0 0 18px; align-items:end }
+.chat-feed label,.chat-feed select { max-width:100%; min-width:0 }
+.chat-draft { padding:20px; border-radius:14px; background:var(--paper); border:1px solid var(--line) }
+.chat-draft h3 { font-size:1.23rem; margin:0 0 16px }
+.chat-draft .message-compose-layout { margin:16px 0 8px }
+.chat-draft .primary { width:100% }
+.chat-draft textarea { width:100%; min-height:125px }
+.student-chat .messages { max-height:430px; overflow:auto; gap:14px; margin:0; padding:2px }
+.student-chat .message { border-radius:14px; padding:14px 16px; min-width:0; box-shadow:none; line-height:1.45 }
+.student-chat .message-header { font-weight:700; font-size:.86rem }
+.student-chat .message-body p { margin:5px 0 8px }
+.student-chat .message-sent { background:#08625e; color:white; border:0 }
+.student-chat .message-received { background:var(--paper); color:var(--ink); border:1px solid var(--line) }
+.student-chat .message-received :is(.message-header,small) { color:var(--muted) }
+.student-chat .message-conversation { background:var(--soft); color:var(--ink); border:0 }
+.student-chat .message-conversation :is(.message-header,small) { color:var(--green) }
+.guide-path { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; padding:0; list-style:none; margin:18px 0 }
+.guide-path li { display:flex; flex-direction:column; align-items:start; border-radius:16px; border:1px solid var(--line); padding:20px; background:var(--card,#fff) }
+[data-theme=dark] .guide-path li { background:var(--paper) }
+.guide-step { background:var(--soft); color:var(--green); display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:750 }
+.guide-path h2,.guide-example h2 { font-size:1.19rem; letter-spacing:-.02em; margin:12px 0 6px }
+.guide-path p { color:var(--muted); line-height:1.5; margin:0 0 18px }
+.guide-path button { margin-top:auto }
+.guide-example { padding:20px 24px }
+.guide-example p { margin:0; line-height:1.6 }
+@container (max-width:740px) { .student-chat { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:1100px) { .guide-path { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:530px) {
+  .guide-path { grid-template-columns:1fr; gap:10px }
+  .guide-path li { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; align-items:center; padding:14px }
+  .guide-path h2,.guide-path p { margin:0 }
+  .guide-path p,.guide-path button { grid-column:2 }
+  .student-view [data-pane-id=messages] .pane-content,.chat-draft { padding:12px }
+}
+.student-chat #message-form textarea { min-height:130px }
+[data-pane-id=shipments] .order-switch { align-items:end; justify-content:space-between }
+@container (max-width:530px) {
+  :is([data-pane-id=orders],[data-pane-id=shipments]) .decision-stats>div:first-child { grid-column:1/-1 }
+  .order-switch strong { flex-basis:100% }
+}
+#dialog #dispatch-quote { border-radius:12px; background:var(--soft); color:var(--ink); padding:16px; line-height:1.55 }
+#dialog #dispatch-quote strong { display:block; margin-bottom:6px; color:var(--ink) }
+#dialog .dispatch-comparison summary { color:var(--green); font-weight:600 }
