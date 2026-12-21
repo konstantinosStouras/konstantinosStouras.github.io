@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=ab3369dbfd92';
-import { supplierEvidence } from './src/supply-performance.mjs?v=ab3369dbfd92';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=ab3369dbfd92';
-import { createMessageSounds } from './src/message-sounds.mjs?v=ab3369dbfd92';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=ab3369dbfd92';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=ab3369dbfd92';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=ab3369dbfd92';
-import { watchSession } from './src/session-updates.mjs?v=ab3369dbfd92';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=54d85621e814';
+import { supplierEvidence } from './src/supply-performance.mjs?v=54d85621e814';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=54d85621e814';
+import { createMessageSounds } from './src/message-sounds.mjs?v=54d85621e814';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=54d85621e814';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=54d85621e814';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=54d85621e814';
+import { watchSession } from './src/session-updates.mjs?v=54d85621e814';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -79,7 +79,7 @@ function ensureSessionUpdates() {
   const watch = watchSession({
     url: `${backend}/api/sessions/${encodeURIComponent(id)}/updates`, revision: state.revision,
     token: () => firebaseClient.token(),
-    changed: () => current() ? refreshInBackground() : undefined,
+    changed: revision => current() ? refreshFromNotification(revision) : undefined,
     closed: () => { if (current()) clearClosedSession(); }
   });
   liveSession = { id, scope, watch };
@@ -88,6 +88,11 @@ const submittingForms = new Set();
 let loadSequence = 0, pendingLoads = 0;
 let backgroundRefresh = null, refreshDeferred = false;
 const loadWaiters = new Set();
+function refreshFromNotification(revision) {
+  // A command response or clock poll may already have loaded this update.
+  if (online && !refreshDeferred && state && state.revision === revision) return;
+  return refreshInBackground();
+}
 function refreshInBackground() {
   if (solo || !sessionId) return Promise.resolve();
   const matches = job => job.id === sessionId && job.preview === preview && job.backend === backend && job.scope === connectionScope();
@@ -197,6 +202,9 @@ const permitted = feature => !isTeacher() && !['archived','completed'].includes(
 function toast(message) { const el = document.querySelector('#toast'); el.textContent = message; clearTimeout(toast.timeout); toast.timeout = setTimeout(() => { el.textContent = ''; }, 9000); }
 function reportFormError(form, error) {
   const target = form.querySelector('.error');
+  if (error.status === 400 && form.querySelector('#purchase-context') && /^Supplier has only /.test(error.message)) {
+    error = new Error('Order declined. Check the updated supplier stock before trying again.');
+  }
   if (form.isConnected && target) { target.textContent = error.message; target.tabIndex = -1; target.focus(); }
   else toast(error.message);
 }
@@ -243,7 +251,9 @@ async function load(force = true, afterCommand = false) {
     const changed = !state || data.state.revision !== state.revision || !online;
     const completedNow = data.state.status === 'completed' && state?.status !== 'completed';
     // Preserve reviewed drafts during play, but completion must retire decision forms.
-    if (!force && !afterCommand && !completedNow && (busy || submittingForms.size || dialog.open || expandedWorkspaceMenu || activePaneResize || draggingPanel || document.activeElement?.closest('form'))) { refreshDeferred = changed; online = true; updateConnectionNotice(); return; }
+    // Keep a pressed clock button attached until the click is delivered.
+    const pressingClock = page === 'admin' && root.querySelector?.('.clock-toggle:active');
+    if (!force && !afterCommand && !completedNow && (pressingClock || busy || submittingForms.size || dialog.open || expandedWorkspaceMenu || activePaneResize || draggingPanel || document.activeElement?.closest('form'))) { refreshDeferred = changed; online = true; updateConnectionNotice(); return; }
     state = data.state; actor = data.actor; testAccessClosed = false; refreshDeferred = false; online = true; updateConnectionNotice(); ensureSessionUpdates();
     if (completedNow && dialog.open) dialog.close();
     if (dialog.open) dialog.querySelector?.('form')?.refreshContext?.();
@@ -271,7 +281,7 @@ async function command(cmd) {
       if (testPending && JSON.stringify(testPending.command) !== JSON.stringify(cmd)) throw new Error('Retry the previous test decision before submitting another.');
       testPending ||= {key:crypto.randomUUID(),revision:state.revision,...(state.course?.teamVersion && {teamVersion:state.course.teamVersion}),command:cmd};
       try { const response = await testRoom.call('command',testPending); testPending = null; toast(response.message); await load(false,true); return true; }
-      catch(e) { if(e.status >= 400 && e.status < 500 && ![408,429].includes(e.status)) testPending = null; if([403,409,410].includes(e.status)) await load(false,true); throw e; }
+      catch(e) { if(e.status >= 400 && e.status < 500 && ![408,429].includes(e.status)) testPending = null; if([403,409,410].includes(e.status) || (e.status === 400 && cmd.type === 'purchase')) await load(false,true); throw e; }
     }
     if (!solo) {
       request = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
@@ -289,7 +299,9 @@ async function command(cmd) {
     // A first-attempt rejection is definitive and must not block new decisions.
     const uncertainRetry = retrying && [401, 403, 404].includes(e.status);
     if (e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status) && !uncertainRetry) clearPendingDecision(storageKey);
-    if (e.status === 409) await load(false, true);
+    // A competing firm can exhaust stock without changing this team's
+    // version. Refresh the quote after a rejected purchase as well as a conflict.
+    if (e.status === 409 || (e.status === 400 && cmd.type === 'purchase')) await load(false, true);
     interrupted = request && sessionStorage.getItem(storageKey) && !dialog.open && !submittingForms.size;
     throw e;
   } finally { busy = false; if (interrupted) render(); }
@@ -411,7 +423,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=ab3369dbfd92')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=54d85621e814')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -477,7 +489,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=ab3369dbfd92')).testClient();
+  const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -494,7 +506,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=ab3369dbfd92')).testClient();
+      const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -997,12 +1009,17 @@ function workspaceFeatureVisible(key) {
   const feature = { orders: 'offers', supply: 'purchasing', production: 'production', finance: 'finance', energy: 'energy', messages: 'messaging' }[key];
   return isTeacher() || !feature || state.features[feature].visible;
 }
+function simulationDay() {
+  // At midnight the final close belongs to the day just completed.
+  const finished = ['completed','archived'].includes(state.status);
+  return finished ? Math.max(1, Math.ceil(state.hour / 24)) : Math.floor(state.hour / 24) + 1;
+}
 function studentHeader() {
   const done = ['completed','archived'].includes(state.status);
   const heading = { overview: done ? 'Your results' : 'Overview', workspace: 'Workspace', reports: 'Trends', help: 'Play guide' }[page] || pages[page];
   return `<div class="page-heading student-heading"><h1 tabindex="-1">${esc(heading)}</h1>
     <div class="sim-clock"><strong>${done ? 'Session complete' : esc(state.status)}</strong> · ${simDate(state.hour)}
-    <details><summary>Clock details</summary><div>Day ${Math.floor(state.hour / 24) + 1} · Ends ${simDate(state.endHour)}
+    <details><summary>Clock details</summary><div>Day ${simulationDay()} · Ends ${simDate(state.endHour)}
     ${shiftIndicator()}<p>${number(state.events.filter(e => e.status === 'pending').length)} scheduled events pending</p></div></details></div></div>
     ${done && page !== 'overview' ? '<p class="muted">Read only · Final reports and CSV downloads are available.</p>' : ''}
     ${coursePanel(false)}`;
@@ -2333,7 +2350,7 @@ function adminClock() {
       ${button('clock', state.status === 'completed' ? 'Session complete' : state.status === 'running' ? 'Pause clock' : 'Start clock', state.status === 'running' ? 'paused' : 'running', 'clock-toggle', disabled)}
       <strong class="clock-rate" aria-label="${state.secondsPerHour} real seconds per simulation hour">${state.secondsPerHour} s/h</strong></div>
     </div>
-    <p class="clock-status"><span class="badge ${state.status === 'running' ? '' : 'amber'}">● ${esc(state.status)}</span><span>Day ${Math.floor(state.hour / 24) + 1} · ends ${simDate(state.endHour)}</span></p>
+    <p class="clock-status"><span class="badge ${state.status === 'running' ? '' : 'amber'}">● ${esc(state.status)}</span><span>Day ${simulationDay()} · ends ${simDate(state.endHour)}</span></p>
     <details class="speed-options" data-view-key="speed-options"><summary>Adjust clock speed</summary>
     <p class="clock-speed-label" id="clock-speed-label">Clock speed: <strong>${solo ? 'Manual' : band?.label || 'Custom'}</strong></p>
     <div class="clock-speed-bands" role="group" aria-labelledby="clock-speed-label">${clockSpeedBands.map(b => {
@@ -2538,6 +2555,14 @@ function updateDispatchContext(id, form, refreshRoutes = false) {
   }
   quote.innerHTML = `<strong>${exactMoney(route.fixed + route.unit * qty)} freight ${route.term ? 'due ' + simDate(state.hour + route.term) : 'paid now'} · ${number(route.carbonFixed + route.carbonUnit * qty)} kg CO₂e</strong>Estimated arrival · ${simDate(state.hour + route.hours)} ${arrivalTimingHTML(order.dueAt - state.hour - route.hours)}.<br>Carrier reliability ${route.reliability}% · up to ${route.maxDelay} h extra travel time.${qty < order.remaining ? '<br>The remaining units stay on order.' : ''}${state.hour + route.hours > order.dueAt ? '<br>Expected late. This reduces customer satisfaction.' : state.hour + route.hours < order.dueAt - 24 ? '<br>More than 24 h early: small satisfaction penalty at receipt.' : ''}`;
 }
+// Escape must refresh the supplier cards just like the Cancel button
+// when a rejected purchase updated stock behind the open dialog.
+dialog.addEventListener?.('cancel', event => {
+  if (!state || !dialog.querySelector('#purchase-context')) return;
+  event.preventDefault();
+  dialog.close();
+  render();
+});
 function openPurchase(id) {
   const supplier = state.catalog.suppliers.find(s => s.id === id);
   if (!supplier) return;
@@ -2575,6 +2600,12 @@ Supplier stock available: ${supplier.stock} · Minimum ${quantity.min} · Lot si
     evidence.innerHTML = '<summary>Supplier history & ESG evidence</summary>' + supplierDecisionEvidence(supplier);
   }
   const qty = Number(quantity.value);
+  if (supplier.enabled && supplier.stock < Number(quantity.min)) {
+    const message = 'Stock is below the minimum order. Choose another supplier or wait for replenishment.';
+    quantity.setCustomValidity(message);
+    quote.textContent = message;
+    return;
+  }
   const cost = qty * supplier.price + supplier.fee;
   quote.textContent = Number.isSafeInteger(qty) && qty > 0
     ? `${exactMoney(cost)} total · ${exactMoney(cost / qty)} per unit including the fee · ${precise(qty * (supplier.carbon + supplier.freight))} kg CO₂e.`
@@ -2766,7 +2797,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (['admin','overview','debrief','reports'].includes(id) && preview && isTeacher()) { if (id === 'reports') selectedCompanies.clear(); preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=ab3369dbfd92')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=54d85621e814')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2996,7 +3027,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=ab3369dbfd92')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

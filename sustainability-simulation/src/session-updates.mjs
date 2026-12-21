@@ -24,7 +24,7 @@ export function watchSession({ url, token, revision, changed, closed, fetcher = 
         healthy = true;
         // Do not reconnect faster than the authorized view can be loaded. Keep
         // the old cursor if the callback fails so a reconnect retries the change.
-        if (update.revision !== revision) { await changed(); revision = update.revision; }
+        if (update.revision !== revision) { await changed(update.revision); revision = update.revision; }
       } catch {
         healthy = false;
         if (signal.aborted) break;
