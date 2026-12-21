@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=1197c39d0a89';
-import { supplierEvidence } from './src/supply-performance.mjs?v=1197c39d0a89';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=1197c39d0a89';
-import { createMessageSounds } from './src/message-sounds.mjs?v=1197c39d0a89';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=1197c39d0a89';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=1197c39d0a89';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=1197c39d0a89';
-import { watchSession } from './src/session-updates.mjs?v=1197c39d0a89';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=c06787f4c404';
+import { supplierEvidence } from './src/supply-performance.mjs?v=c06787f4c404';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=c06787f4c404';
+import { createMessageSounds } from './src/message-sounds.mjs?v=c06787f4c404';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=c06787f4c404';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=c06787f4c404';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=c06787f4c404';
+import { watchSession } from './src/session-updates.mjs?v=c06787f4c404';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -410,7 +410,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=1197c39d0a89')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=c06787f4c404')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -476,7 +476,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=1197c39d0a89')).testClient();
+  const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -493,7 +493,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=1197c39d0a89')).testClient();
+      const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -830,7 +830,7 @@ function workspaceFlyouts(admin, visible) {
   const labels = { suppliers: 'Purchasing', orders: 'Deliver', logistics: 'Logistics services' };
   const entry = id => button('open-workspace-panel', labels[id] || studentPanels[id][0], id, 'menu-entry');
   const menus = workspaceTools.filter(tool => tool.student?.length > 1).map(tool => `<div id="menu-${tool.id}" class="workspace-flyout" aria-label="${tool.title}" hidden><div class="menu-heading">${tool.title}</div>${workspaceDestinations(tool, admin, visible).map(entry).join('')}</div>`);
-  menus.push(`<div id="menu-sales" class="workspace-flyout" aria-label="Reporting" hidden><div class="menu-heading">Start here</div>${['servicePerformance','income','energy'].map(id => entry('report-' + id)).join('')}<div class="menu-heading">All reports by topic</div>${reportCategories.map((category, i) => `<button type="button" class="menu-entry menu-category" data-action="report-category" data-id="${i}" aria-expanded="false" aria-controls="menu-category-${i}">${esc(category)}<span aria-hidden="true">›</span></button>`).join('')}</div>`);
+  menus.push(`<div id="menu-sales" class="workspace-flyout" aria-label="Reporting" hidden><input type="search" class="report-search" aria-label="Find a report" placeholder="Find a report"><div class="report-matches" hidden></div><div class="report-index"><div class="menu-heading">Start here</div>${['servicePerformance','income','energy'].map(id => entry('report-' + id)).join('')}<div class="menu-heading">All reports by topic</div>${reportCategories.map((category, i) => `<button type="button" class="menu-entry menu-category" data-action="report-category" data-id="${i}" aria-expanded="false" aria-controls="menu-category-${i}">${esc(category)}<span aria-hidden="true">›</span></button>`).join('')}</div></div>`);
   reportCategories.forEach((category, i) => menus.push(`<div id="menu-category-${i}" class="workspace-submenu" aria-label="${esc(category)} reports" hidden><button type="button" class="menu-entry menu-back" data-action="report-back" data-id="${i}">‹ Reporting categories</button><div class="menu-heading">${esc(category)}</div>${Object.entries(operationalReports).filter(([, [group]]) => group === category).map(([id]) => entry('report-' + id)).join('')}</div>`));
   return menus.join('');
 }
@@ -853,10 +853,16 @@ function openWorkspaceMenu(id, focus = false, toggle = false) {
   const trigger = root.querySelector(`.workspace-tools [data-id="${id}"]`), menu = root.querySelector('#menu-' + id);
   if (!trigger || !menu || trigger.getAttribute('aria-disabled') === 'true') return;
   const wasOpen = !menu.hidden;
+  if (id === 'sales' && !wasOpen) {
+    menu.querySelector('.report-search').value = '';
+    menu.querySelector('.report-matches').replaceChildren();
+    menu.querySelector('.report-matches').hidden = true;
+    menu.querySelector('.report-index').hidden = false;
+  }
   closeWorkspaceMenus();
   if (wasOpen && toggle) return;
   placeWorkspaceMenu(menu, trigger); trigger.setAttribute('aria-expanded', 'true'); expandedWorkspaceMenu = id;
-  if (focus) menu.querySelector('button')?.focus();
+  if (focus) menu.querySelector('input,button')?.focus();
 }
 function openReportCategory(id, focus = false) {
   const trigger = root.querySelector(`.menu-category[data-id="${id}"]`), menu = root.querySelector('#menu-category-' + id);
@@ -878,8 +884,9 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') { closeWorkspaceMenus(true); return; }
   if (tool && ['ArrowRight', 'ArrowDown'].includes(event.key)) { event.preventDefault(); openWorkspaceMenu(tool.dataset.id, true); return; }
   if (category && event.key === 'ArrowRight') { event.preventDefault(); openReportCategory(category.dataset.id, true); return; }
+  if (event.target.matches?.('.report-search') && !['ArrowDown','ArrowUp'].includes(event.key)) return;
   if (menu && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-    event.preventDefault(); const buttons = [...menu.querySelectorAll('button')], current = buttons.indexOf(document.activeElement);
+    event.preventDefault(); const buttons = [...menu.querySelectorAll('button')].filter(b => !b.closest('[hidden]')), current = buttons.indexOf(document.activeElement);
     const index = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
     buttons[index]?.focus();
   }
@@ -926,6 +933,39 @@ function supplierAuditGuide() {
     '<p><a href="https://mneguidelines.oecd.org/OECD-Due-Diligence-Guidance-for-Responsible-Business-Conduct.pdf">OECD · Due Diligence Guidance</a> — Who might be harmed, what evidence supports the finding, and did the remedy work? Compare an overtime policy with time records and confidential worker interviews. Follow up to check whether hours and pay actually changed.</p>' +
     '<p><a href="https://www.globalreporting.org/publications/documents/english/gri-414-supplier-social-assessment-2016/">GRI 414 · Supplier Social Assessment</a> — What can you report? Count new suppliers screened, identify significant impacts and record actions taken. The game reports spending against fixed teaching case files. It does not record completed student audits.</p></details>';
 }
+function reportLesson(id, data) {
+  const [topic] = operationalReports[id];
+  if (!company()) return decisionBrief('reports', esc(topic), 'Choose a company', esc(data.note));
+  const questions = {
+    Sales: 'How much of the demand you won actually reached customers?',
+    Finances: 'Which costs changed your margin? Check when the cash moved, too.',
+    Purchases: 'Would a lower unit price cover the extra fees or a longer wait?',
+    Inventory: 'Which item ties up cash, and which one limits your next production run?',
+    Production: 'Did extra hours produce more units or just add wages?',
+    'Carbon/Energy efficiency': 'Did emissions change because of volume or the way you produced and shipped?',
+    'Markets/Competitors': 'Where did demand translate into deliveries? Compare volumes with market share.'
+  };
+  if (id === 'servicePerformance') {
+    const [onTime, filled, , cycle] = data.rows.map(row => row[1]);
+    return decisionBrief('orders', 'Customer service', onTime == null ? 'No orders due in this selection' : number(onTime) + '% of due orders arrived on time and in full',
+      'Every unit in an order must arrive within its promised window. A partial delivery still counts toward demand fulfilled.') +
+      `<div class="decision-stats"><div>Demand fulfilled · units due<strong>${filled == null ? '—' : number(filled) + '%'}</strong></div><div>Average time to complete an order<strong>${cycle == null ? '—' : number(cycle) + ' hours'}</strong></div></div>`;
+  }
+  if (id === 'income') {
+    const revenue = data.rows[0][1], profit = data.rows.at(-1)[1];
+    return decisionBrief('finance', 'Net profit · session to date', exactMoney(profit),
+      revenue > 0 ? 'Net margin was ' + number(100 * profit / revenue) + '%. Which expense would you tackle first without slowing deliveries?' : 'Compare costs incurred so far with the revenue recorded when sales are recognised.');
+  }
+  if (id === 'energy' || id === 'production') {
+    const units = data.rows.reduce((n, r) => n + r[1], 0);
+    const power = data.rows.reduce((n, r) => n + r[2], 0);
+    return decisionBrief('energy', 'Selected daily closes', units ? precise(power / units) + ' kWh per unit produced' : 'No output in this period',
+      number(units) + ' units produced · ' + number(power) + ' kWh used. Compare the cost per unit across days with different shifts.');
+  }
+  return decisionBrief('reports', esc(topic), data.rows.length ? questions[topic] || 'What changed across the records below?' : 'No matching records yet',
+    data.rows.length ? 'Use the column headings to sort the figures. Export CSV includes every matching row.' : 'Check the selected filters and the timing of the activity.');
+}
+
 function operationalReportPanel(id) {
   const filters = reportFilters(id), data = buildOperationalReport(state, id, filters);
   const format = (value, column) => value == null ? '—' : column.type === 'time' ? simDate(value) : column.type === 'money' ? exactMoney(value) : column.type === 'number' ? precise(value) : String(value);
@@ -937,14 +977,19 @@ function operationalReportPanel(id) {
     (marketFilter ? select('operational-market', 'Market', [['', 'All markets'], ...state.catalog.markets.map(m => [m.id, m.name])], filters.market) : '') +
     (id === 'history' ? select('operational-type', 'Activity', [['orders', 'Orders'], ['dispatches', 'Dispatches'], ['arrivals', 'Customer arrivals']], filters.type) : '') +
     button('operational-csv', 'Export CSV', id, 'small') + button('refresh-report', 'Refresh', id, 'small') + '</div>';
-  const chart = data.chart && data.rows.length ? '<div class="history-bars" role="img" aria-label="' + esc(data.title) + '; exact values in the table below">' + data.rows.map(row => '<div class="history-bar"><span style="height:' + Math.max(1, row[1] / Math.max(...data.rows.map(r => r[1]), 1) * 140) + 'px" title="' + esc(simDate(row[0])) + ': ' + number(row[1]) + '"></span><small>' + esc(simDate(row[0]).split(',')[0]) + '</small></div>').join('') + '</div>' : '';
+  const peak = data.chart ? data.rows.reduce((max, row) => Math.max(max, row[1]), 1) : 1;
+  const chart = data.chart && data.rows.length ? `<div class="history-bars" role="img" aria-label="${esc(data.title)} · exact values below">
+    ${data.rows.map(row => `<div class="history-bar"><svg width="80%" height="140" aria-hidden="true">
+      <title>${esc(simDate(row[0]))} · ${number(row[1])}</title>
+      <rect y="${140 - row[1] / peak * 140}" width="100%" height="${row[1] / peak * 140}" rx="3" fill="currentColor"/></svg>
+      <small>${esc(simDate(row[0]).split(',')[0])}</small></div>`).join('')}</div>` : '';
   const rows = orderedOperationalRows(data, id), pageCount = Math.max(1, Math.ceil(rows.length / 100));
   filters.page = Math.min(filters.page || 0, pageCount - 1);
   const shown = rows.slice(filters.page * 100, (filters.page + 1) * 100);
   const totalIndex = data.columns.findIndex(c => c.type === 'money' && ['Value', 'Order value', 'Committed cost'].includes(c.label));
   const totals = totalIndex < 0 ? '' : ' · Total value: ' + exactMoney(data.rows.reduce((n, row) => n + row[totalIndex], 0));
   const paging = '<div class="toolbar"><span class="form-note">' + number(rows.length) + ' rows' + totals + (pageCount > 1 ? ' · Page ' + (filters.page + 1) + ' of ' + pageCount : '') + '</span>' + (pageCount > 1 ? button('report-prev', 'Previous', id, 'small', filters.page === 0) + button('report-next', 'Next', id, 'small', filters.page === pageCount - 1) : '') + '</div>';
-  return '<div data-operational-report="' + id + '">' + controls + (fixedDays ? '<p class="form-note">Last ' + fixedDays + ' days.</p>' : '') + panel('', data.note + ' · View at ' + simDate(state.hour), chart + table(data.columns.map(c => esc(c.label)), shown.map(row => row.map((value, i) => sortCell(esc(format(value, data.columns[i])), value))), 'No matching records yet.', 'operational-' + id)) + paging + (id === 'esgEvidence' ? supplierAuditGuide() : '') + '</div>';
+  return '<div data-operational-report="' + id + '">' + reportLesson(id, data) + controls + (fixedDays ? '<p class="form-note">Last ' + fixedDays + ' days.</p>' : '') + decisionDetails('basis-' + id, 'How to read this report', '<p>' + esc(data.note) + ' · View at ' + simDate(state.hour) + '</p>') + chart + table(data.columns.map(c => esc(c.label)), shown.map(row => row.map((value, i) => sortCell(esc(format(value, data.columns[i])), value))), 'No matching records yet.', 'operational-' + id) + paging + (id === 'esgEvidence' ? supplierAuditGuide() : '') + '</div>';
 }
 
 function workspaceFeatureVisible(key) {
@@ -963,16 +1008,46 @@ function studentHeader() {
 }
 
 // Match the visible tools and derive each prompt from this company's current view.
+function closingLessons(c, orders, stock, visible, link) {
+  const transit = c.dispatched - c.received;
+  const waiting = orders ? total(c.orders, 'remaining') : 0;
+  const days = (state.snapshots || []).map(s => ({ hour:s.hour, received:s.companies.find(x => x.id === c.id)?.received }));
+  let best;
+  if (orders) days.forEach((day, i) => {
+    const previous = i ? days[i - 1].received : days[i].hour === 24 ? 0 : null;
+    if (previous == null || day.received == null) return;
+    const gain = day.received - previous;
+    if (gain > (best?.gain || 0)) best = { gain, hour:day.hour };
+  });
+  const segments = [c.received, transit, waiting];
+  const length = Math.max(1, c.received + transit + waiting);
+  const challenge = transit > 0 && orders ? 'Try dispatching one shift earlier. Would the extra time justify a slower, cheaper route?' :
+    waiting && stock && c.inventory.panel.qty ? 'You finished with stock and open orders. When could you have dispatched those units?' :
+    waiting ? 'Trace one open order back to the first delay. Would more materials or another shift have helped?' :
+    visible('energy') ? 'Compare two electricity contracts for the same shift. What would it cost to reduce emissions?' :
+    'Which decision would you repeat? Pick one measure to test your reasoning.';
+  return `<div class="closing-grid">
+    ${orders ? `<section class="trend-plot"><h2>Where your orders ended up</h2>
+      <svg class="finish-track" viewBox="0 0 ${length} 12" preserveAspectRatio="none" aria-hidden="true">
+        ${segments.map((n,i) => `<rect x="${segments.slice(0,i).reduce((a,b) => a+b,0)}" y="0" width="${n}" height="12"/>`).join('')}</svg>
+      <div class="finish-key">${[['Received', c.received], ['In transit', transit], ['Awaiting dispatch', waiting]].map(([label,n]) => `<div><strong>${number(n)}</strong>${label}</div>`).join('')}</div>
+      <p>${best ? 'Your busiest full day for arrivals ended ' + simDate(best.hour) + '. Customers received ' + number(best.gain) + (best.gain === 1 ? ' unit.' : ' units.') : 'Only arrivals count toward customer service. Check the promised window for each order.'}</p>
+      </section>` : ''}
+    <section class="lesson"><div class="kicker">Next round</div><h2>Change one decision</h2><p>${challenge}</p>
+    ${link('reports','Compare daily results →','text-link')}</section></div>
+    <p class="muted">Decisions are closed. Trends and their CSV exports use midnight closes. These results include activity through the final hour.</p>`;
+}
+
 function studentBrief(visible) {
   const c = company(), done = ['completed','archived'].includes(state.status), orders = visible('orders'), stock = visible('supply');
   const ready = stock ? c.inventory.panel.qty : 0, open = orders ? total(c.orders, 'remaining') : 0;
   let title = 'Explore your supply chain', prompt = 'Follow a customer order from the first offer to final payment.', target = 'help', label = 'Read the guide';
   if (done) {
     title = orders && c.demandUnits ? number(c.received) + ' of ' + number(c.demandUnits) + ' units reached customers' : 'Review your final results';
-    prompt = orders && c.dispatched > c.received
+    prompt = orders && c.demandUnits ? number(100 * c.received / c.demandUnits) + '% of ordered units arrived by the finish. Check delivery performance to see how many orders met their promise.' : orders && c.dispatched > c.received
       ? number(c.dispatched - c.received) + ' units were still in transit. How would an earlier dispatch have changed service and cost?'
       : 'Compare profit with emissions. Which decision would you change next time?';
-    target = 'reports'; label = 'Explore results';
+    target = orders ? 'report-servicePerformance' : 'reports'; label = orders ? 'Review delivery performance' : 'Explore results';
   } else if (state.course?.waiting) {
     title = 'Your team has finished this phase';
     prompt = 'While the class catches up, compare your profit and carbon footprint.';
@@ -998,17 +1073,16 @@ function studentBrief(visible) {
   const measures = [
     visible('finance') && ['Net profit', money(c.profit), 'report-income', 'finance'],
     stock && ['Ready to ship', number(ready) + ' units', 'inventory', 'supply'],
-    orders && ['Received by customers', number(c.received) + ' units', 'report-servicePerformance', 'truck'],
+    !done && orders && ['Received by customers', number(c.received) + ' units', 'report-servicePerformance', 'truck'],
     visible('energy') && ['Carbon footprint', number(c.emissions) + ' kg CO₂e', 'report-energy', 'energy']
   ].filter(Boolean);
   const gap = c.dispatched - c.received;
   const panes = [...openPanels].filter(id => studentPanelVisible(id, visible));
   return `<section class="brief"><div><div class="kicker">${done ? 'Final reflection' : 'Next decision'}</div>
     <h2>${title}</h2><p>${prompt}</p>${link(target, label + ' &nbsp; →', 'brief-action')}</div>${landscape()}</section>
-    ${page === 'overview' && panes.length ? link('workspace', 'Return to open panels (' + panes.length + ') →', 'text-link resume') : ''}
-    ${done ? '<p class="muted">Decisions are closed. Download your final data from Trends.</p>' : ''}
+    ${!done && page === 'overview' && panes.length ? link('workspace', 'Return to open panels (' + panes.length + ') →', 'text-link resume') : ''}
     <div class="pulse">${measures.map(([name, value, id, glyph]) => link(id, `<span>${icon(glyph, workspaceIcons[glyph])}${name}</span><strong>${value}</strong>`, 'measure')).join('')}</div>
-    ${orders ? `<section class="journey"><div><h2>Order journey</h2><div class="stages">${[['Ordered', c.demandUnits], ['Dispatched', c.dispatched], ['Received', c.received]].map(([name, value]) => `<div>${name}<strong>${number(value)}</strong></div>`).join('')}</div></div>
+    ${done ? closingLessons(c, orders, stock, visible, link) : orders ? `<section class="journey"><div><h2>Order journey</h2><div class="stages">${[['Ordered', c.demandUnits], ['Dispatched', c.dispatched], ['Received', c.received]].map(([name, value]) => `<div>${name}<strong>${number(value)}</strong></div>`).join('')}</div></div>
     <div class="lesson"><div class="kicker">Service insight</div><p>${gap > 0 ? number(gap) + ' units in transit. Dispatch moves stock, but only arrival counts toward customer service.' : open ? 'A dispatch clears your queue. An order counts as on time only if every unit arrives in the promised window.' : 'A faster delivery promise can attract orders. Can your production and transport plans keep up?'}</p>
     ${link('report-servicePerformance', 'Check delivery performance →', 'text-link')}</div></section>` : ''}
     ${c.notices.length ? `<details class="feedback"><summary>Recent feedback</summary>${c.notices.slice(-4).reverse().map(n => `<p><small>${simDate(n.hour)}</small> &nbsp; ${esc(unitText(n.text))}</p>`).join('')}</details>` : ''}`;
@@ -1701,10 +1775,56 @@ function helpPage() {
     ${isTeacher() ? section('instructor', 'Instructor controls and decision timing', '<p>Session control manages the clock, feature visibility, decision permissions and future catalogue conditions. Company previews are read-only. Use announcements for class-wide guidance and instructor conversations for company-specific discussion.</p><p><strong>Student decision timing</strong> lists accepted decisions with real UTC timestamps and simulation times. Open a student’s history or export CSV. A rapid pattern is flagged for review at 4 decisions within 2 seconds or 6 within 10 seconds. Timing alone does not prove AI use; the indicator never changes grades or access.</p>') : ''}
     </div></div>`;
 }
+function trendValue(value, unit) {
+  return unit === 'EUR' ? exactMoney(value) : reportValue(value, unit) + (unit === '%' ? '%' : ' ' + unit);
+}
+function trendLesson(snaps, unit) {
+  const included = state.companies.filter(c => !selectedCompanies.size || selectedCompanies.has(c.id));
+  const focus = included.find(c => c.id === company()?.id) || included[0];
+  const last = snaps.at(-1);
+  if (!focus || !last) return '';
+  const value = snap => {
+    const row = snap?.companies.find(c => c.id === focus.id);
+    if (!row) return null;
+    const field = { dailySales:'revenue', dailyProduction:'production' }[report];
+    if (!field) return row[report];
+    const prior = state.snapshots.find(s => s.hour === snap.hour - 24)?.companies.find(c => c.id === focus.id);
+    return row[field] - (prior?.[field] ?? 0);
+  };
+  const now = value(last), before = value(snaps.at(-2));
+  if (now == null) return '';
+  const delta = before == null ? 0 : Number((now - before).toFixed(4));
+  const change = before == null ? 'First close in view' : !delta ? 'Unchanged since the previous close' :
+    (delta > 0 ? 'Up ' : 'Down ') + (unit === '%' ? reportValue(Math.abs(delta), unit) + ' percentage points' : trendValue(Math.abs(delta), unit)) + ' since the previous close';
+  const prompts = {
+    profit:'Compare with cash. Did earnings and available funds move together?',
+    cash:'Check the cash flow events for receipts and repayments around this close.',
+    dailyProduction:'Compare the output with finished stock. Did the extra units ship?',
+    dailySales:'Compare revenue with profit. How much did it cost to earn those sales?',
+    inventory:'Compare production with dispatches to explain the stock change.',
+    energyCost:'Compare electricity use with cost. Did the price per kWh change?',
+    energyKwh:'Check production on the same day. Did each unit use less electricity?',
+    emissions:'Compare output and shipments. More activity can raise total emissions even when each unit gets cleaner.',
+    marketShare:'Compare customer receipts. Share can fall even when your deliveries rise.',
+    dispatched:'Compare receipts to see how many dispatched units were still travelling.',
+    received:'Compare dispatches to see how long it took shipments to reach customers.'
+  };
+  return decisionBrief('reports', esc(focus.name) + ' · ' + esc(reportTypes[report][0]), trendValue(now, unit), change + '. ' + prompts[report]);
+}
 function reportsPage() {
   const [title, unit] = reportTypes[report];
   const snaps = reportSnapshots(reportRange);
-  return `<div class="advice"><strong>Daily results update at midnight.</strong>Last close: ${state.snapshots.length ? simDate(state.snapshots.at(-1).hour) : 'none yet'}. Live operations: ${simDate(state.hour)}. <details><summary>What does each close include?</summary>Arrivals, production, demand, automation, costs and depreciation through that hour.</details></div><div class="toolbar control-toolbar">${select('report', 'Measure', Object.entries(reportTypes).map(([k, [n]]) => [k, n]), report)}${select('range', 'Time window', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['180', 'Full session']], String(reportRange))}${button('report-csv', 'Export CSV', '', 'small')}</div>${panel(title, `${unit} · daily snapshots`, `<div class="toolbar">${state.companies.map(c => check(`series-${c.id}`, c.name, !selectedCompanies.size || selectedCompanies.has(c.id))).join('')}</div>${chart(report, unit, { selected: true, range: reportRange })}`)}${panel('Exact daily values', 'Accessible data table · one row per company per completed day', `<details data-view-key="report-values"><summary>Show report values</summary>${table(['As of (simulation)', 'Company', `${esc(title)} (${unit})`], reportRows(snaps, true).map(row => [sortCell(simDate(row[0]), row[0]), esc(row[1]), sortCell(reportValue(row[2], unit), row[2])]))}</details>`)}`;
+  const own = state.companies.find(c => c.id === company()?.id);
+  const count = selectedCompanies.size || state.companies.length;
+  return `<section class="trend-view">
+    <div class="toolbar control-toolbar">${select('report', 'Measure', Object.entries(reportTypes).map(([k, [n]]) => [k, n]), report)}${select('range', 'Time window', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['180', 'Full session']], String(reportRange))}${button('report-csv', 'Export CSV', '', 'small')}</div>
+    ${trendLesson(snaps, unit)}
+    <div class="trend-plot"><div class="trend-head"><h2>${esc(title)} · ${unit}</h2><span>Midnight closes · ${snaps.length ? 'Latest ' + simDate(snaps.at(-1).hour) : 'Awaiting the first close'}</span></div>
+    ${chart(report, unit, { selected: true, range: reportRange })}
+    <div class="toolbar">${own && !isTeacher() ? button('trend-scope','My company','mine','small', count === 1 && selectedCompanies.has(own.id)) : ''}${button('trend-scope','All companies','all','small',count === state.companies.length)}
+    <details data-view-key="trend-companies"><summary>Choose companies (${count})</summary><div class="toolbar">${state.companies.map(c => check(`series-${c.id}`, c.name, !selectedCompanies.size || selectedCompanies.has(c.id))).join('')}</div></details></div>
+    <details data-view-key="report-values"><summary>Exact daily values</summary>${table(['As of (simulation)', 'Company', `${esc(title)} (${unit})`], reportRows(snaps, true).map(row => [sortCell(simDate(row[0]), row[0]), esc(row[1]), sortCell(reportValue(row[2], unit), row[2])]))}</details>
+    <details data-view-key="trend-timing"><summary>Why can these figures differ from my overview?</summary><p>Each midnight close includes arrivals, production, demand, automation, costs and depreciation through that hour. The overview includes later activity up to the current or final hour. Daily revenue and production show changes between closes.</p></details></div></section>`;
 }
 function reportRows(snaps = state.snapshots, rawTime = false) { return snaps.flatMap(s => s.companies.filter(c => !selectedCompanies.size || selectedCompanies.has(c.id)).map(c => { const prev = state.snapshots.find(x => x.hour === s.hour - 24)?.companies.find(x => x.id === c.id); let n = report === 'dailySales' ? c.revenue - (prev?.revenue || 0) : report === 'dailyProduction' ? c.production - (prev?.production || 0) : c[report]; if (reportTypes[report][1] === 'EUR') n /= 100; return [rawTime ? s.hour : simDate(s.hour), c.name, n]; })); }
 function channelOptions() { return [['announcements', 'Instructor announcements'], ...(isTeacher() ? state.companies.map(c => [`teacher:${c.id}`, `Teacher ↔ ${c.name}`]) : [[`team:${actor.companyId}`, 'My team'], [`teacher:${actor.companyId}`, 'Ask the instructor']])]; }
@@ -1774,6 +1894,19 @@ async function syncTyping(fromInput = false) {
   await job.pending;
 }
 document.addEventListener('input', event => {
+  if (event.target.matches?.('.report-search')) {
+    const menu = event.target.closest('#menu-sales'), query = event.target.value.trim().toLowerCase();
+    const matches = menu.querySelector('.report-matches');
+    menu.querySelector('.report-index').hidden = !!query;
+    matches.hidden = !query;
+    matches.innerHTML = query ? Object.entries(operationalReports)
+      .filter(([, labels]) => labels.join(' ').toLowerCase().includes(query))
+      .map(([id, [group,title]]) => button('open-workspace-panel', esc(title) + '<small>' + esc(group) + '</small>', 'report-' + id, 'menu-entry')).join('') || '<p>No matching reports</p>' : '';
+    root.querySelectorAll('.workspace-submenu').forEach(el => { el.hidden = true; });
+    menu.querySelectorAll('.menu-category').forEach(el => el.setAttribute('aria-expanded','false'));
+    placeWorkspaceMenu(menu, root.querySelector('.workspace-tools [data-id="sales"]'));
+    return;
+  }
   if (event.target.matches?.('#message-form textarea')) { refreshMessagePreview(event.target.closest('form')); typingInputAt = Date.now(); void syncTyping(true); }
 });
 document.addEventListener('focusout', event => {
@@ -2268,6 +2401,10 @@ async function action(name, id) {
   }
   if (name === 'order-history') { showOrderHistory = !showOrderHistory; render(); root.querySelector('[data-action="order-history"]')?.focus(); return; }
   if (name === 'report-back') { root.querySelector('#menu-sales').hidden = false; root.querySelector('#menu-category-' + id).hidden = true; const owner = root.querySelector('.menu-category[data-id="' + id + '"]'); owner.setAttribute('aria-expanded', 'false'); owner.focus(); return; }
+  if (name === 'trend-scope') {
+    selectedCompanies = new Set(id === 'mine' && company() ? [company().id] : []);
+    render(); root.querySelector('[data-action="trend-scope"]:enabled')?.focus({ preventScroll:true }); return;
+  }
   if (name === 'report-category') { openReportCategory(id, true); return; }
   if (name === 'open-workspace-panel') {
     if (!studentPanelVisible(id, workspaceFeatureVisible)) return;
@@ -2346,7 +2483,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (id === 'admin' && preview) { preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=1197c39d0a89')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=c06787f4c404')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2555,7 +2692,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=1197c39d0a89')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=c06787f4c404')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

@@ -1,4 +1,4 @@
-import { createSession, applyCommand, publicView, assertInvariants } from './engine.mjs?v=1197c39d0a89';
+import { createSession, applyCommand, publicView, assertInvariants } from './engine.mjs?v=c06787f4c404';
 const KEY = 'sustainability-studio-solo-v1';
 export function soloAdapter(initial) {
   let state;
