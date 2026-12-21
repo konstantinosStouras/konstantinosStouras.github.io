@@ -1,4 +1,4 @@
-import { firebaseConfig } from '../firebase-config.mjs?v=ce362fb86bd6';
+import { firebaseConfig } from '../firebase-config.mjs?v=ee9f1aebd078';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js';
 import { getAuth, setPersistence, browserSessionPersistence, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 const app = initializeApp(firebaseConfig);
