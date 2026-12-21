@@ -946,3 +946,68 @@ body:has(.student-view) #dialog {
 #dialog #dispatch-quote { border-radius:12px; background:var(--soft); color:var(--ink); padding:16px; line-height:1.55 }
 #dialog #dispatch-quote strong { display:block; margin-bottom:6px; color:var(--ink) }
 #dialog .dispatch-comparison summary { color:var(--green); font-weight:600 }
+
+/* Instructor session, monitoring and discussion views */
+.teaching-title,.faculty-view .instructor-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin:0 0 18px }
+.teaching-title h1 { font-size:clamp(1.7rem,3vw,2.1rem); margin:4px 0 0; letter-spacing:-.04em }
+.teaching-title .eyebrow { color:var(--muted); font-size:.84rem; text-transform:none; letter-spacing:0 }
+.teaching-status { color:var(--muted); font-size:.97rem }
+.teaching-status strong { color:var(--green); text-transform:capitalize }
+.faculty-view .instructor-toolbar { padding:12px 16px }
+.faculty-view .instructor-toolbar label { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:.9rem; min-width:0; max-width:100% }
+.faculty-view .instructor-toolbar select { margin:0; max-width:100%; min-width:0; width:auto }
+.faculty-view .instructor-links { display:flex; flex-wrap:wrap; gap:6px; min-width:0 }
+#app .faculty-view .instructor-links button { border:0; border-radius:9px; font-weight:650; padding:11px 16px }
+#app .faculty-view .instructor-links button:not(.primary) { background:transparent; color:var(--muted) }
+#app .faculty-view .instructor-links button:not(.primary):hover { background:var(--soft); color:var(--ink) }
+#app .faculty-view .instructor-links .primary { background:var(--action-primary); color:var(--action-primary-text) }
+.faculty-view .decision-brief { padding:22px 24px; margin-bottom:18px }
+.class-brief { display:grid; grid-template-columns:1fr auto; align-items:center }
+.class-brief .decision-brief { grid-area:1/1/2/3; padding-right:230px }
+#app .class-brief .brief-action { grid-area:1/2; margin:0 22px 18px 0; background:#b4f7d8; color:#073f3f; font-weight:700; border:0; border-radius:10px; padding:12px 18px }
+.faculty-view .decision-stats>div,.faculty-view .trend-plot,.discussion-prompts article { background:var(--surface); border:1px solid var(--line); border-radius:15px; min-width:0 }
+.faculty-view .decision-stats>div { padding:16px 20px; color:var(--muted) }
+.faculty-view .decision-stats strong { font-size:1.75rem }
+.faculty-view .team-table { margin-bottom:18px }
+.faculty-view .team-table .form-note { margin:8px 0 16px }
+.faculty-view .team-table .trend-head { gap:12px }
+.team-signal { color:var(--green); font-weight:650; background:var(--soft); border-radius:7px; padding:6px 10px; display:inline-block }
+.team-signal.attention { background:#fff1cf; color:#7a4c02 }
+[data-theme=dark] .team-signal.attention { background:#493920; color:#ffda90 }
+.discussion-scope { justify-content:flex-end; align-items:end; margin:0 0 14px }
+.discussion-scope label { flex:1; max-width:330px; margin-right:auto }
+.discussion-prompts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-bottom:18px }
+.discussion-prompts article { padding:20px }
+.discussion-prompts .kicker { color:var(--green) }
+.discussion-prompts h2 { font-size:1.22rem; letter-spacing:-.03em; margin:10px 0 8px }
+.discussion-prompts p { font-size:1rem; line-height:1.5; color:var(--muted); margin:0 }
+.faculty-view .speed-options { width:100%; text-align:center; margin:6px auto }
+.faculty-view .speed-options summary { font-weight:650; color:var(--green); cursor:pointer; padding:8px }
+.faculty-view .clock-speed-bands { margin:10px auto }
+.faculty-view .trend-view .chart-scroll { max-width:760px }
+.faculty-view .phase-strip { border:1px solid var(--line); background:var(--surface); border-radius:14px; padding:16px; margin-bottom:14px }
+@media(max-width:850px) {
+  .class-brief { display:block; background:linear-gradient(115deg,#094446,#0b7069); border-radius:14px; margin-bottom:16px }
+  .class-brief .decision-brief { padding:18px; margin:0; background:none }
+  #app .class-brief .brief-action { margin:0 18px 18px }
+  .discussion-prompts { grid-template-columns:1fr }
+  .faculty-view .instructor-toolbar { padding:10px; gap:12px }
+  #app .faculty-view .instructor-links button { padding:9px 10px }
+}
+@media(max-width:550px) {
+  .faculty-view .decision-brief { padding:16px }
+  .faculty-view .decision-stats { grid-template-columns:1fr }
+  .faculty-view .decision-stats>div { display:flex; align-items:center; justify-content:space-between; padding:10px 14px }
+  .faculty-view .decision-stats strong { font-size:1.2rem; margin:0 }
+  .teaching-title { gap:8px }
+  .faculty-view .instructor-toolbar select { flex:1 }
+}
+.faculty-view .content { margin-inline:auto; width:100% }
+.faculty-view .instructor-toolbar label { width:auto; flex:0 1 auto }
+.faculty-view .team-table thead th { background:var(--soft); color:var(--ink); text-transform:none; letter-spacing:0; font-weight:650 }
+.faculty-view .team-table tbody tr:nth-child(even) { background:var(--paper) }
+.faculty-view .decision-details .panel { overflow:auto }
+@media(max-width:550px) {
+  .faculty-view .decision-brief .decision-icon { display:none }
+  .faculty-view .instructor-toolbar label { width:100% }
+}
