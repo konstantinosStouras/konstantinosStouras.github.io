@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=54d85621e814';
-import { supplierEvidence } from './src/supply-performance.mjs?v=54d85621e814';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=54d85621e814';
-import { createMessageSounds } from './src/message-sounds.mjs?v=54d85621e814';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=54d85621e814';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=54d85621e814';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=54d85621e814';
-import { watchSession } from './src/session-updates.mjs?v=54d85621e814';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=ce362fb86bd6';
+import { supplierEvidence } from './src/supply-performance.mjs?v=ce362fb86bd6';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=ce362fb86bd6';
+import { createMessageSounds } from './src/message-sounds.mjs?v=ce362fb86bd6';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=ce362fb86bd6';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=ce362fb86bd6';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=ce362fb86bd6';
+import { watchSession } from './src/session-updates.mjs?v=ce362fb86bd6';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -266,6 +266,18 @@ async function load(force = true, afterCommand = false) {
     online = false; updateConnectionNotice(); if (force) throw e;
   } finally { pendingLoads--; if (!pendingLoads) { for (const resolve of loadWaiters) resolve(); loadWaiters.clear(); } }
 }
+function showPendingDecision(form) {
+  if (busy || solo || testRoom || !actor || !sessionId || document.querySelector('#pending-decision')) return;
+  if (!sessionStorage.getItem(`studio-pending:${backend}:${actor.id}:${sessionId}`)) return;
+  const notice = '<div id="pending-decision" class="advice warning" role="status"><strong>Decision awaiting confirmation</strong> ' +
+    'The response was interrupted. Retry to confirm or submit the original decision once. ' +
+    '<button type="button" class="small" data-action="retry-decision">Retry pending decision</button></div>';
+  // Keep the focused form and its current draft intact after a lost response.
+  if (form?.isConnected) form.querySelector('.error')?.insertAdjacentHTML?.('beforebegin', notice);
+  else root.querySelector?.('#content')?.insertAdjacentHTML?.('afterbegin', notice);
+}
+// Native Escape dismisses a dialog without going through the Cancel action.
+dialog.addEventListener?.('close', () => showPendingDecision());
 function clearPendingDecision(storageKey) {
   sessionStorage.removeItem(storageKey);
   // Resolving an old request may leave the view revision unchanged. Remove
@@ -423,7 +435,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=54d85621e814')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=ce362fb86bd6')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -489,7 +501,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient();
+  const client = (await import('./src/test-client.mjs?v=ce362fb86bd6')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -506,7 +518,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient();
+      const client = (await import('./src/test-client.mjs?v=ce362fb86bd6')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -1366,8 +1378,7 @@ function render() {
   for (const pane of root.querySelectorAll?.('.student-pane') || []) applyPaneLayout(pane);
   refreshPanelRows(root.querySelector?.('.student-panels'));
   rememberWorkspaceView();
-  const pending = !solo && !testRoom && sessionStorage.getItem(`studio-pending:${backend}:${actor.id}:${sessionId}`);
-  if (pending && !busy) root.querySelector('#content').insertAdjacentHTML('afterbegin', `<div id="pending-decision" class="advice warning"><strong>A decision is awaiting confirmation.</strong>The response was interrupted. Retry with the same request key to confirm the outcome safely. ${button('retry-decision', 'Retry pending decision', '', 'small')}</div>`);
+  showPendingDecision();
   restoreInteraction(interaction, scope);
   renderedInteractionScope = scope; renderedInteractionRoot = root.firstElementChild;
 }
@@ -2774,7 +2785,19 @@ async function action(name, id) {
   if (name === 'sessions') { solo = null; selectSession(null); await enter(); return; }
   if (name === 'retry-start') { await startWorkspace(); return; }
   if (name === 'forget-server') { backend = localWorkspace ? '' : classroomBackend; localStorage.removeItem('studio-backend'); health = null; state = null; try { health = await api('/health'); } catch {} if (firebaseClient?.user) await enterFirebase(); else renderWelcome(); return; }
-  if (name === 'retry-decision') { const pending = JSON.parse(sessionStorage.getItem(`studio-pending:${backend}:${actor.id}:${sessionId}`) || 'null'); if (pending) await command(pending.command); render(); return; }
+  if (name === 'retry-decision') {
+    const pending = JSON.parse(sessionStorage.getItem(`studio-pending:${backend}:${actor.id}:${sessionId}`) || 'null');
+    if (!pending) return;
+    const original = pending.command;
+    const sent = heldMessage;
+    await command(original);
+    // Only retire the recovered message. The user may already be writing another.
+    if (original.type === 'message' && sent && sent === heldMessage && sent.key === conversationKey() &&
+        sent.recipient === original.channel && sent.draft === original.text) {
+      heldMessage = { ...sent, draft:'' };
+    }
+    render(); return;
+  }
   if (name === 'close') { dialog.close(); if (state) render(); return; }
   const shortcut = name === 'nav' && !isTeacher() && (id === 'supply' ? 'inventory' : Object.hasOwn(studentPanels, id) && id);
   if (shortcut) id = shortcut;
@@ -2797,7 +2820,7 @@ async function action(name, id) {
     return;
   }
   if (name === 'nav') { page = id; if (['admin','overview','debrief','reports'].includes(id) && preview && isTeacher()) { if (id === 'reports') selectedCompanies.clear(); preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=54d85621e814')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=ce362fb86bd6')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2965,7 +2988,10 @@ document.addEventListener('submit', async event => {
       if (heldMessage === sent && sent) heldMessage = { ...sent, draft:'' };
       sounds().play('sent'); render();
     }
-  } catch (e) { reportFormError(form, e); }
+  } catch (e) {
+    reportFormError(form, e);
+    if (form.id === 'message-form' || form.id === 'shifts-form' || form.id === 'effects-form' || form.dataset.feature) showPendingDecision(form);
+  }
   finally { submittingForms.delete(form); if (submit) submit.disabled = false; }
 });
 document.addEventListener('change', async event => {
@@ -3027,7 +3053,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=54d85621e814')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=ce362fb86bd6')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

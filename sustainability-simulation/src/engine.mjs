@@ -1,5 +1,5 @@
-import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=54d85621e814';
-import { opponentTurn, appeal } from './opponents.mjs?v=54d85621e814';
+import { setupPhases, laneView, teamDecision, sharedHourFinished, courseView, finishBlock } from './phases.mjs?v=ce362fb86bd6';
+import { opponentTurn, appeal } from './opponents.mjs?v=ce362fb86bd6';
 // Keys identify products in saved sessions. Quantities are per sellable unit.
 export const products = {
   earbuds: {
