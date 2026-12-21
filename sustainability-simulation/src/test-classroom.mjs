@@ -1,6 +1,6 @@
-import { teamVersions, sameTeamDecision } from './phases.mjs?v=f415ddd92448';
-import { createSession, applyCommand, tick, publicView, assertInvariants, fail } from './engine.mjs?v=f415ddd92448';
-import { typingPresence } from './typing-presence.mjs?v=f415ddd92448';
+import { teamVersions, sameTeamDecision } from './phases.mjs?v=ab3369dbfd92';
+import { createSession, applyCommand, tick, publicView, assertInvariants, fail } from './engine.mjs?v=ab3369dbfd92';
+import { typingPresence } from './typing-presence.mjs?v=ab3369dbfd92';
 
 // Shared simulation model; durable snapshots are managed by the worker.
 export class TestClassroom {
