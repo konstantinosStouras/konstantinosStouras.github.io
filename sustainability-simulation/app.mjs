@@ -1,11 +1,11 @@
-import { modelLabel, availableChoices } from './src/model-choices.mjs?v=33a8389a93e3';
-import { supplierEvidence } from './src/supply-performance.mjs?v=33a8389a93e3';
-import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=33a8389a93e3';
-import { createMessageSounds } from './src/message-sounds.mjs?v=33a8389a93e3';
-import { phaseNames, defaultPhases } from './src/phases.mjs?v=33a8389a93e3';
-import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=33a8389a93e3';
-import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=33a8389a93e3';
-import { watchSession } from './src/session-updates.mjs?v=33a8389a93e3';
+import { modelLabel, availableChoices } from './src/model-choices.mjs?v=f415ddd92448';
+import { supplierEvidence } from './src/supply-performance.mjs?v=f415ddd92448';
+import { operationalReports, buildOperationalReport, businessUpdates } from './src/operational-reports.mjs?v=f415ddd92448';
+import { createMessageSounds } from './src/message-sounds.mjs?v=f415ddd92448';
+import { phaseNames, defaultPhases } from './src/phases.mjs?v=f415ddd92448';
+import { products, catalog, itemName, productionRecipe, inventoryStatementValues, INVESTMENTS, FEATURES } from './src/engine.mjs?v=f415ddd92448';
+import { firebaseConfig, classroomBackend } from './firebase-config.mjs?v=f415ddd92448';
+import { watchSession } from './src/session-updates.mjs?v=f415ddd92448';
 const root = document.querySelector('#app'), dialog = document.querySelector('#dialog');
 const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format((n || 0) / 100);
@@ -411,7 +411,7 @@ function renderWelcome() {
   }
 }
 async function getFirebase() {
-  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=33a8389a93e3')).firebase;
+  if (!firebaseClient) firebaseClient = (await import('./src/firebase-client.mjs?v=f415ddd92448')).firebase;
   return firebaseClient;
 }
 async function enterFirebase() {
@@ -477,7 +477,7 @@ async function testStudents() {
 }
 function testOwner() { return JSON.stringify([backend, firebaseClient?.user?.uid || user.id]); }
 async function savedTests(source) {
-  const client = (await import('./src/test-client.mjs?v=33a8389a93e3')).testClient();
+  const client = (await import('./src/test-client.mjs?v=f415ddd92448')).testClient();
   let saved;
   try { saved = await client.call('list',{owner:testOwner(),source}); } finally { client.close(); }
   modal('Saved test sessions', '<p>Saved on this device in this browser profile. Clearing site data removes these tests. Each session retains its students, decisions and results. Open a session to resume or delete it.</p>' + (saved.length ? table(['Session','Hour','Students',''],saved.map(s => {
@@ -494,7 +494,7 @@ async function startTestSetup(id) {
     // The first modal closes before its next form is opened.
     setTimeout(() => modal('Assign test students', '<p>Each student belongs to exactly one company. Choose 1–20 students per company (60 total maximum).</p>' + Array.from({length:count}, (_,i) => `<div class="form-grid">${field('company-'+i,'Company '+(i+1),template.companyNames[i] || 'Company '+(i+1),'text','maxlength="60"')}${field('students-'+i,'Test students', i === 0 ? 2 : 1,'number','min="1" max="20"')}</div>`).join(''), async f => {
       const groups = Array.from({length:count},(_,i) => ({name:f.get('company-'+i),students:value(f,'students-'+i)}));
-      const client = (await import('./src/test-client.mjs?v=33a8389a93e3')).testClient();
+      const client = (await import('./src/test-client.mjs?v=f415ddd92448')).testClient();
       try { await navigator.storage?.persist?.().catch(() => false); await client.create(template,groups,{owner:testOwner(),source:id}); await enterTest(client); } catch(e) {client.close();throw e;}
     }, 'Start test round'), 0);
   }, 'Choose students');
@@ -2128,7 +2128,7 @@ document.addEventListener('input', event => {
     placeWorkspaceMenu(menu, root.querySelector('.workspace-tools [data-id="sales"]'));
     return;
   }
-  if (event.target.matches?.('#message-form textarea')) { refreshMessagePreview(event.target.closest('form')); typingInputAt = Date.now(); void syncTyping(true); }
+  if (event.target.matches?.('#message-form textarea')) { rememberMessage(event.target.form); refreshMessagePreview(event.target.closest('form')); typingInputAt = Date.now(); void syncTyping(true); }
 });
 document.addEventListener('focusout', event => {
   if (event.target.matches?.('#message-form textarea')) { typingInputAt = 0; void syncTyping(true); }
@@ -2194,10 +2194,10 @@ function renderMessageText(text) {
   }
   return blocks.join('');
 }
-function messageComposer() {
+function messageComposer(draft = '') {
   const tools = [['bold', '<b>B</b>', 'Bold'], ['italic', '<i>I</i>', 'Italic'], ['strike', '<s>S</s>', 'Strikethrough'], ['h1', 'H₁', 'Heading 1'], ['h2', 'H₂', 'Heading 2'], ['h3', 'H₃', 'Heading 3'], ['quote', '❝', 'Quote'], ['bullet', '• List', 'Bulleted list'], ['number', '1. List', 'Numbered list'], ['link', 'Link', 'Insert link'], ['image', 'Image', 'Insert image URL'], ['table', 'Table', 'Insert table']];
   const toolbar = `<div class="message-format-toolbar" role="group" aria-label="Message formatting">${tools.map(([id, label, title]) => `<button type="button" class="small" data-message-tool="${id}" title="${title}" aria-label="${title}">${label}</button>`).join('')}<button type="button" class="small" data-message-tool="preview" aria-expanded="false" aria-controls="message-preview">Preview</button></div>`;
-  return `<div class="message-compose-layout${isTeacher() ? ' with-ready-messages' : ''}"><div class="message-editor"><label for="message-text">Your message</label>${isTeacher() ? toolbar : ''}<textarea id="message-text" name="text" rows="${isTeacher() ? 8 : 5}" maxlength="2000" placeholder="Share a decision, ask a question, or coordinate a next step…" required aria-describedby="message-writing-help"></textarea><p class="form-note" id="message-writing-help">${isTeacher() ? 'Select text and choose formatting, or write Markdown. Preview shows how students will see it. ' : ''}Up to 2,000 characters.</p>${isTeacher() ? '<div id="message-preview" class="message-body message-preview" hidden></div><details class="message-format-help" data-view-key="message-format-help"><summary>Formatting help</summary><p>Use **bold**, *italic*, ~~strikethrough~~, # headings, &gt; quotes, - bullet lists, or 1. numbered lists. Link and Image insert examples: replace the selected URL with an https:// address. Tables use | between columns and --- below the header. HTML is displayed as text.</p></details>' : ''}</div>${isTeacher() ? `<aside class="ready-messages" aria-labelledby="ready-messages-title"><h3 id="ready-messages-title">Ready messages</h3><p class="form-note">Add to your draft, then send when ready.</p>${readyMessages.map((text, i) => `<button type="button" data-ready-message="${i}">${esc(text)}</button>`).join('')}</aside>` : ''}</div>`;
+  return `<div class="message-compose-layout${isTeacher() ? ' with-ready-messages' : ''}"><div class="message-editor"><label for="message-text">Your message</label>${isTeacher() ? toolbar : ''}<textarea id="message-text" name="text" rows="5" maxlength="2000" placeholder="Share a decision, ask a question, or coordinate a next step…" required aria-describedby="message-writing-help">\n${esc(draft)}</textarea><p class="form-note" id="message-writing-help">${isTeacher() ? 'Select text and choose formatting, or write Markdown. Preview shows how students will see it. ' : ''}Up to 2,000 characters.</p>${isTeacher() ? '<div id="message-preview" class="message-body message-preview" hidden></div><details class="message-format-help" data-view-key="message-format-help"><summary>Formatting help</summary><p>Use **bold**, *italic*, ~~strikethrough~~, # headings, &gt; quotes, - bullet lists, or 1. numbered lists. Link and Image insert examples: replace the selected URL with an https:// address. Tables use | between columns and --- below the header. HTML is displayed as text.</p></details>' : ''}</div>${isTeacher() ? `<details class="ready-messages" data-view-key="ready-messages"><summary>Ready messages</summary><p class="form-note">Add to your draft, then send when ready.</p>${readyMessages.map((text, i) => `<button type="button" data-ready-message="${i}">${esc(text)}</button>`).join('')}</details>` : ''}</div>`;
 }
 function refreshMessagePreview(form) {
   const preview = form.querySelector('#message-preview');
@@ -2245,26 +2245,31 @@ let heldMessage;
 function conversationKey() {
   return JSON.stringify([connectionScope(), actor?.id, actor?.role, actor?.companyId, preview]);
 }
+function rememberMessage(form) {
+  if (form?.id !== 'message-form') return;
+  heldMessage = { key:conversationKey(), draft:form.elements.text.value, recipient:form.elements.recipient.value };
+}
+function sendLabel(recipient) {
+  return recipient === 'announcements' ? 'Send announcement' : 'Send message';
+}
 function messagesPage() {
-  if (heldMessage && (heldMessage.key !== conversationKey() || !state.features.messaging.allowed || ['completed','archived'].includes(state.status))) heldMessage = undefined;
+  if (heldMessage && (heldMessage.key !== conversationKey() || !state.features.messaging.allowed || (!isTeacher() && ['completed','archived'].includes(state.status)))) heldMessage = undefined;
   const conversations = channelOptions(), options = [['all', 'All messages'], ...(company() ? [['business', 'Business updates']] : []), ...conversations];
   if (!options.some(x => x[0] === channel)) channel = 'all';
-  if (channel === 'business') return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>${heldMessage ? '<p class="form-note">Your draft is waiting. Switch back to a conversation to continue.</p>' : ''}${businessUpdatesPanel()}`;
+  if (channel === 'business') return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>${heldMessage?.draft ? '<p class="form-note">Your draft is waiting. Switch back to a conversation to continue.</p>' : ''}${businessUpdatesPanel()}`;
   const labels = new Map(conversations);
   // The server already filters membership; also limit the feed to this role's channels.
   const messages = state.messages.filter(m => labels.has(m.channel) && (channel === 'all' || m.channel === channel));
   const recipients = conversations.filter(([id]) => isTeacher() || id !== 'announcements');
-  const recipient = recipients.some(([id]) => id === channel) ? channel : recipients[0]?.[0];
+  if (heldMessage && !recipients.some(([id]) => id === heldMessage.recipient)) heldMessage = undefined;
+  const recipient = heldMessage?.recipient ?? (recipients.some(([id]) => id === channel) ? channel : recipients[0]?.[0]);
   const canSend = (!['completed','archived'].includes(state.status) || isTeacher()) && state.features.messaging.allowed && !!recipient;
   const feed = `<div class="messages" data-view-key="messages">${messages.map(m => `<article class="message ${messageStyle(m)}"><div class="message-header">${m.channel === 'announcements' ? '<span>Instructor announcement</span>' : m.channel.startsWith('teacher:') ? `<span>${esc(labels.get(m.channel))}</span>` : ''}<span>${esc(m.senderName)}</span></div><div class="message-body">${m.role === 'instructor' ? renderMessageText(m.text) : `<p>${esc(m.text)}</p>`}</div><small>Real time: ${new Date(m.realAt).toLocaleString('en-GB')} · Simulation: ${simDate(m.hour)}</small></article>`).join('') || '<p class="empty">No messages in this view yet.</p>'}</div>${actor.role === 'student' && (channel === 'all' || channel === `team:${actor.companyId}`) ? '<p class="team-typing" data-team-typing role="status" aria-live="polite" aria-label="Team typing status"></p>' : ''}`;
-  const composer = `${canSend ? `<form id="message-form">${select('recipient', 'Send to', recipients, recipient)}${isTeacher() ? '<p class="form-note">Your message goes only to the selected conversation. Only instructors can post announcements.</p>' : '<p class="form-note">Changing the feed keeps your draft and its recipient.</p>'}${messageComposer()}${button('submit', 'Send message', '', 'primary')}<div class="error" role="alert"></div></form>` : '<p class="form-note">Messaging is read-only for your role or disabled.</p>'}`;
-  if (!isTeacher()) {
-    return `<div class="student-chat">
-      <div class="chat-feed"><div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>
-      ${feed}</div>
-      <aside class="chat-draft"><h3>${canSend ? 'New message' : 'Read only'}</h3>${composer}</aside></div>`;
-  }
-  return `<div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}${company() ? button('business-updates', 'Business updates', '', 'small') : ''}<span class="form-note">Announcements and conversations appear together. Only messages available to your account are shown.</span></div>${panel(esc(options.find(x => x[0] === channel)?.[1]), 'Real and simulation times are shown separately.', `${feed}${composer}`)}`;
+  const composer = `${canSend ? `<form id="message-form">${select('recipient', 'Send to', recipients, recipient)}<p class="form-note">Changing the feed keeps your draft and its recipient.</p>${messageComposer(heldMessage?.draft)}${button('submit', sendLabel(recipient), '', 'primary')}<div class="error" role="alert"></div></form>` : '<p class="form-note">Messaging is read-only for your role or disabled.</p>'}`;
+  return `<div class="student-chat${isTeacher() ? ' teacher-chat' : ''}">
+    <div class="chat-feed"><div class="toolbar">${select('channel', 'Show messages', options, channel)}${soundControl()}</div>
+    ${feed}</div>
+    <aside class="chat-draft"><h3>${canSend ? 'New message' : 'Read only'}</h3>${composer}</aside></div>`;
 }
 const studentDecisionTypes = new Set(['offer', 'purchase', 'writeOff', 'dispatch', 'shifts', 'staff', 'loan', 'deposit', 'energy', 'invest', 'reorder', 'budget']);
 function decisionTiming(audit = state?.audit || []) {
@@ -2581,6 +2586,15 @@ function sessionSettingsCommand(current, form) {
   }
   return command;
 }
+function focusWorkspacePane(id) {
+  const title = root.querySelector('#pane-' + id);
+  if (!title) return root.querySelector('.page-heading h1')?.focus();
+  title.focus({ preventScroll:true });
+  const bounds = title.getBoundingClientRect?.();
+  if (bounds && (bounds.top < 60 || bounds.bottom > innerHeight / 2)) {
+    title.closest('.student-pane')?.scrollIntoView({ block:'start' });
+  }
+}
 function closeMobileMenu() {
   const toggle = root.querySelector('.mobile-menu-toggle');
   if (!toggle) return;
@@ -2628,6 +2642,7 @@ async function action(name, id) {
     const toggle = root.querySelector('.mobile-menu-toggle');
     const open = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(open));
+    if (!open) closeWorkspaceMenus();
     toggle.closest('.workspace-nav').classList.toggle('mobile-menu-open', open);
     return;
   }
@@ -2635,11 +2650,11 @@ async function action(name, id) {
     const tool = workspaceTools.find(tool => tool.id === id);
     if (!tool) return;
     if (tool.categories || workspaceDestinations(tool, isTeacher(), workspaceFeatureVisible).length > 1) {
-      openWorkspaceMenu(id, true, true); return;
+      openWorkspaceMenu(id, !globalThis.matchMedia?.('(pointer:coarse)').matches, true); return;
     }
     closeWorkspaceMenus(); closeMobileMenu();
     if (tool.channel) {
-      if (page === 'workspace' && openPanels.has('messages')) { root.querySelector('#pane-messages')?.focus(); return; }
+      if (page === 'workspace' && openPanels.has('messages')) { focusWorkspacePane('messages'); return; }
       if (!heldMessage) channel = 'all';
       return action('nav', 'messages');
     }
@@ -2666,7 +2681,7 @@ async function action(name, id) {
     if (!studentPanelVisible(id, workspaceFeatureVisible)) return;
     closeWorkspaceMenus(); closeMobileMenu();
     openPanels.add(id); selectedPanel = id; page = 'workspace'; render();
-    root.querySelector('#pane-' + id)?.focus(); return;
+    focusWorkspacePane(id); return;
   }
   if (name === 'report-prev' || name === 'report-next') { const filters = reportFilters(id); filters.page = Math.max(0, filters.page + (name === 'report-next' ? 1 : -1)); render(); return; }
   if (name === 'operational-csv') {
@@ -2739,11 +2754,11 @@ async function action(name, id) {
     } else { openPanels.add(id); selectedPanel = id; }
     page = 'workspace';
     render();
-    (root.querySelector('#pane-' + id) || root.querySelector('.page-heading h1'))?.focus();
+    focusWorkspacePane(id);
     return;
   }
   if (name === 'nav') { page = id; if (['admin','overview','debrief','reports'].includes(id) && preview && isTeacher()) { if (id === 'reports') selectedCompanies.clear(); preview = undefined; await load(); } else render(); return; }
-  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=33a8389a93e3')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
+  if (name === 'solo') { solo = (await import('./src/solo.mjs?v=f415ddd92448')).soloAdapter(); sessionId = 'solo'; page = 'overview'; preview = undefined; await load(); return; }
   if (name === 'switch-solo') { solo.switchRole(isTeacher() ? 'student' : 'instructor'); preview = undefined; page = isTeacher() ? 'overview' : 'admin'; await load(); return; }
   if (name === 'demo') { await signIn(await api('/demo', { username: id })); return; }
   if (name === 'logout') { if (!solo && token) { try { await api('/logout', {}); } catch {} } if (firebaseClient?.user) await firebaseClient.logout(); solo = null; state = null; actor = null; user = null; token = ''; sessionId = null; sessionStorage.removeItem('studio-token'); selectSession(null); renderWelcome(); return; }
@@ -2860,12 +2875,19 @@ document.addEventListener('click', event => {
 document.addEventListener('click', async event => {
   const messageControl = event.target.closest('[data-message-tool], [data-ready-message]');
   if (messageControl) { event.preventDefault(); editMessage(messageControl); return; }
-  if (!event.target.closest('.workspace-nav')) closeWorkspaceMenus();
+  if (!event.target.closest('.workspace-nav')) {
+    closeWorkspaceMenus();
+    if (root.querySelector('.mobile-menu-open')) closeMobileMenu();
+  }
   const sortButton = event.target.closest('[data-table-sort]');
   if (sortButton) { event.preventDefault(); sortTable(sortButton); return; }
   const b = event.target.closest('[data-action]'); if (!b || b.disabled || b.dataset.action === 'submit') return;
   event.preventDefault();
   if (b.getAttribute('aria-disabled') === 'true') return;
+  if (['nav','workspace-tool','toggle-mobile-menu','open-workspace-panel','close-panel'].includes(b.dataset.action)) {
+    const notice = document.querySelector('#toast');
+    if (notice) notice.textContent = '';
+  }
   const workspaceChoice = b.closest('.workspace-tool-choices');
   if (workspaceChoice) dialog.close();
   b.disabled = true; b.setAttribute('aria-busy', 'true');
@@ -2897,7 +2919,13 @@ document.addEventListener('submit', async event => {
     if (form.id === 'shifts-form') { await command({ type: 'shifts', shifts: [0, 1, 2].map(i => f.has(`shift${i}`)) }); shiftDraft = undefined; render(); }
     if (form.id === 'effects-form') { await command({ type: 'configure', carbonDemand: f.has('carbonDemand') }); render(); }
     if (form.dataset.feature) { await command({ type: 'configure', feature: form.dataset.feature, visible: f.has('visible'), allowed: f.has('allowed') }); render(); }
-    if (form.id === 'message-form') { typingInputAt = 0; void syncTyping(true); await command({ type: 'message', channel: f.get('recipient') || channel, text: f.get('text') }); sounds().play('sent'); render(); }
+    if (form.id === 'message-form') {
+      const sent = heldMessage;
+      typingInputAt = 0; void syncTyping(true);
+      await command({ type: 'message', channel: f.get('recipient') || channel, text: f.get('text') });
+      if (heldMessage === sent && sent) heldMessage = { ...sent, draft:'' };
+      sounds().play('sent'); render();
+    }
   } catch (e) { reportFormError(form, e); }
   finally { submittingForms.delete(form); if (submit) submit.disabled = false; }
 });
@@ -2913,7 +2941,12 @@ document.addEventListener('change', async event => {
     reportFilters(id)[target.name.slice(12)] = target.value; reportFilters(id).page = 0; render();
     root.querySelector('[data-report-id="' + id + '"] [name="' + target.name + '"]')?.focus(); return;
   }
-  if (target.name === 'recipient') { typingInputAt = 0; void syncTyping(true); }
+  if (target.name === 'recipient') {
+    rememberMessage(target.form);
+    const send = target.form?.querySelector('[data-action="submit"]');
+    if (send) send.textContent = sendLabel(target.value);
+    typingInputAt = 0; void syncTyping(true);
+  }
   if (target.name === 'productId') { const img = target.form.querySelector('[data-product-preview]'); img.src = target.value + '.png'; img.alt = products[target.value].name + ' component guide';
     const pricing = target.form.querySelector('[data-pricing-inventory]');
     if (pricing) {
@@ -2945,16 +2978,8 @@ document.addEventListener('change', async event => {
     if (target.name === 'report') { report = target.value; render(); }
     if (target.name === 'range') { reportRange = Number(target.value); render(); }
     if (target.name === 'channel') {
-      const held = heldMessage?.key === conversationKey() ? heldMessage : undefined;
-      const draft = root.querySelector('#message-form textarea')?.value ?? held?.draft;
-      const recipient = root.querySelector('#message-form [name=recipient]')?.value ?? held?.recipient;
-      heldMessage = target.value === 'business' && draft ? { key:conversationKey(), draft, recipient } : undefined;
+      if (!heldMessage?.draft) heldMessage = undefined;
       channel = target.value; render();
-      const textarea = root.querySelector('#message-form textarea'), choice = root.querySelector('#message-form [name=recipient]');
-      if (textarea && draft) {
-        textarea.value = draft;
-        if (choice && [...choice.options].some(option => option.value === recipient)) choice.value = recipient;
-      }
       root.querySelector('[name=channel]')?.focus();
     }
     if (target.name?.startsWith('series-')) { if (!selectedCompanies.size) selectedCompanies = new Set(state.companies.map(c => c.id)); if (target.checked) selectedCompanies.add(target.name.slice(7)); else selectedCompanies.delete(target.name.slice(7)); if (!selectedCompanies.size) { selectedCompanies.add(target.name.slice(7)); toast('Keep at least one company selected to display the report.'); } render(); }
@@ -2963,7 +2988,7 @@ document.addEventListener('change', async event => {
 async function startWorkspace() {
   if (location.hash?.startsWith('#test=')) {
     const testLink = new URLSearchParams(location.hash.slice(1));
-    try { const client = (await import('./src/test-client.mjs?v=33a8389a93e3')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
+    try { const client = (await import('./src/test-client.mjs?v=f415ddd92448')).testClient({roomId:testLink.get('test'),key:testLink.get('key')}); await enterTest(client); }
     catch(e) { root.innerHTML = '<main class="welcome"><h1>Test round unavailable</h1><p>' + esc(e.message) + '</p><div class="toolbar">' + (e.status === 403 ? button('retry-start', 'Try again', '', 'primary') : '') + button('test-leave','Return to classroom') + '</div></main>'; }
     return;
   }

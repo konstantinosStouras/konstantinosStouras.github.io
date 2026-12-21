@@ -1011,3 +1011,25 @@ body:has(.student-view) #dialog {
   .faculty-view .decision-brief .decision-icon { display:none }
   .faculty-view .instructor-toolbar label { width:100% }
 }
+
+/* Hints must never intercept a tap on a session action. */
+#app .session-action-hint .session-tooltip { pointer-events:none }
+@media (hover:none), (pointer:coarse) {
+  #app .session-action-hint:not(:has(:focus-visible)) .session-tooltip { visibility:hidden; opacity:0 }
+}
+#toast { pointer-events:none }
+.student-pane { scroll-margin-top:68px }
+.teacher-chat { grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr) }
+.teacher-chat .message-compose-layout.with-ready-messages { grid-template-columns:minmax(0,1fr) }
+.teacher-chat .ready-messages { padding:12px; width:100% }
+.teacher-chat summary { cursor:pointer; font-weight:650 }
+@media (max-width:950px) {
+  .teacher-chat { grid-template-columns:minmax(0,1fr) }
+}
+@media (max-width:700px) {
+  #app .workspace-nav.mobile-menu-open :is(.workspace-flyout,.workspace-submenu) {
+    top:58px!important; left:8px!important; width:calc(100vw - 16px); max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - 66px); overflow:auto;
+  }
+  #toast:not(:empty) { width:max-content; max-width:calc(100vw - 24px); padding:12px 16px; bottom:12px; overflow-wrap:anywhere }
+}
