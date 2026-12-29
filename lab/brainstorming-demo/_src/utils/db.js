@@ -287,7 +287,8 @@ export function state(){
 
 // Only completed exchanges from this assistant thread become model context.
 // No team chat, idea fields, ballot or survey is included in the request.
-export const endpoint='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
+// The public wrapper imports this module from the demo host. Both views use its route.
+export const endpoint=new URL(import.meta.url).origin+'/api/assistant'
 export const model='claude-sonnet-4-6'
 export const chats={individual:{},group:{}}
 export function context(history,prompt){

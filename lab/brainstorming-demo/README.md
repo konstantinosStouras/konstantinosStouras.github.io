@@ -3,7 +3,7 @@ published: false
 ---
 # Brainstorming Effectiveness in the GenAI Era
 
-[Public demo](https://stouras.com/brainstorming-demo) · [Anonymous main demo](https://brainstorming-demo.web.app/)
+[Public demo](https://stouras.com/brainstorming-demo)
 
 This public companion illustrates the 37°C colour-changing fabric task. The [website repository](https://github.com/konstantinosStouras/konstantinosStouras.github.io/tree/master/lab/brainstorming-demo) maintains it in `lab/brainstorming-demo`, alongside the published experiment. The anonymous Firebase Hosting site is the main app. The public Stouras page reads it on each page load and adds the author block only to the welcome page. The two sites use the same content, scripts, styles and original lightbulb favicon. Only explicit assistant sends need the separate live AI gateway.
 
@@ -13,15 +13,17 @@ This public companion illustrates the 37°C colour-changing fabric task. The [we
 * Both task briefs open in full. Hiding a brief leaves just the toggle. The saved brief evaluates novelty, usefulness and overall quality. The welcome asks for three ideas. The workspace allows five and carries up to three. Automatic selections use the original stable hash with repeatable idea keys. The group brief asks for at most two new ideas per member. The original form does not enforce that limit.
 * Groups normally form in join order. Here p1, p2 and p3 are constant display roles. Direct jumps use synthetic ideas. Teammates supply scripted messages, ideas and ballots. The last simulated vote arrives with the visitor’s first vote or submission. Unanimity is encouraged. The warning clears on any overlap. Despite the warning about randomness, the server sorts by count and resolves ties by first occurrence in member-key and ballot order. The on-screen leader badges use creation time for ties and can differ.
 * Private and shared assistants use live Claude Sonnet 4.6 in separate threads. Replies vary across attempts. Keep progress compares access to the same prompts across the four conditions. It cannot infer how assistance would change creativity. The original top-five prize (€50 per team member) depends on external evaluation. There is no computed quality score, ranking against invented teams or payment.
-* The full path replaces consent, registration and matching with explanations. The survey supports fictional responses or skipping. The demo keeps decisions, messages and survey answers in browser memory until a restart or refresh. No participant accounts, browser storage, tracking or study records are created. The task page’s connection policy allows only the demo AI endpoint. Both entry points block form submission.
+* The full path replaces consent, registration and matching with explanations. The survey supports fictional responses or skipping. The demo keeps decisions, messages and survey answers in browser memory until a restart or refresh. No participant accounts, browser storage, tracking or study records are created. The task page’s connection policy restricts requests to the demo host. Both entry points block form submission.
 
 ## Live assistant
+
+Both views use the same /api/assistant route on the host that serves the application scripts. Hosting forwards this path to the existing regional function without redirecting the browser. The hosting timeout is 60 seconds. Keep the review address out of public documentation.
 
 Sending shares only the phase and recent assistant thread through brainstormingDemoAI in the lab project with Anthropic. Idea forms, team chat, votes and survey fields stay local unless a visitor copies them into a prompt. Avoid sensitive information. The gateway writes no transcripts. Normal hosting logs and provider processing still apply.
 
 The original sendAIMessage callable requires study membership and records exchanges. The demo uses a separate HTTPS function in europe-west1 with the same server-side Claude credential and system prompt from the lab AI settings. It adds the 37°C task and phase, calls Anthropic Messages with claude-sonnet-4-6 at temperature 1 and allows 1,000 output tokens. Changes to the lab key or prompt affect both services. The demo pins the model and generation settings. It never queries sessions or participants.
 
-Public use incurs lab API charges. The client sends up to 2,000 characters per prompt and trims to complete prior exchanges within a 20-message window and 12,000 bytes of text. _service/api/policy.js limits all visitors together to six requests per UTC minute and 50 per UTC day. A private Cloud Storage object (usage in ideasearchlab-brainstorming-demo-quota) holds only aggregate counters in metadata. Failed upstream requests also consume reservations. Origin checks restrict browser access to the site, but cannot authenticate callers. If unavailable, the UI retains the draft and allows manual retry. Changing treatments never replays requests.
+Public use incurs lab API charges. The client sends up to 2,000 characters per prompt and trims to complete prior exchanges within a 20-message window and 12,000 bytes of text. _service/api/policy.js limits all visitors together to six requests per UTC minute and 50 per UTC day. A private Cloud Storage object (usage) holds only aggregate counters in metadata. Failed upstream requests also consume reservations. Origin checks restrict browser access to the site, but cannot authenticate callers. If unavailable, the UI retains the draft and allows manual retry. Changing treatments never replays requests.
 
 ## Maintenance
 

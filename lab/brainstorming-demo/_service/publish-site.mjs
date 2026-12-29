@@ -14,6 +14,9 @@ const site = 'brainstorming-demo'
 const project = JSON.parse(readFileSync(join(lab,'.firebaserc'),'utf8')).projects.default
 if (project !== 'ideasearchlab' || site === project)
   throw Error('Expected the IdeaSearchLab source project and a separate demo site')
+const docs = readFileSync(join(demo,'README.md'),'utf8').toLowerCase()
+if (['web.app','firebaseapp.com'].some(domain=>docs.includes(site+'.'+domain)))
+  throw Error('Remove the review URL from public documentation before publishing')
 const artifacts = join(demo,'_artifacts')
 mkdirSync(artifacts,{recursive:true})
 const stage = mkdtempSync(join(artifacts,'hosting-'))
@@ -36,14 +39,20 @@ try {
     const content=readFileSync(join(dist,name),'utf8')
     if(identifyingText(content) || /ucdStudentId/i.test(content))
       throw Error('Attribution in main file '+name)
+    if(content.toLowerCase().includes(project.toLowerCase()) || /cloudfunctions\.net/i.test(content))
+      throw Error('Backend project or function URL in main file '+name)
     copyFileSync(join(dist,name),join(web,name))
   }
   hosting.public='public'
+  hosting.rewrites=[{source:'/api/assistant',function:{functionId:'brainstormingDemoAI',region:'europe-west1'}}]
+  // Only static assets need cross-origin reads. The gateway handles its own CORS.
+  const shared={key:'Access-Control-Allow-Origin',value:'*'}
   hosting.headers=[
-    {source:'**',headers:[{key:'Access-Control-Allow-Origin',value:'*'},{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
-    {source:'/',headers:[{key:'Cache-Control',value:'no-store'}]},
-    {source:'**/*.html',headers:[{key:'Cache-Control',value:'no-store'}]},
-    {source:'/assets/**',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}
+    {source:'**',headers:[{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
+    {source:'/',headers:[shared,{key:'Cache-Control',value:'no-store'}]},
+    {source:'**/*.html',headers:[shared,{key:'Cache-Control',value:'no-store'}]},
+    {source:'/favicon.svg',headers:[shared]},
+    {source:'/assets/**',headers:[shared,{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}
   ]
   writeFileSync(join(stage,'firebase.json'),JSON.stringify({hosting}))
   execFileSync(process.execPath,['check-project.mjs'],options)

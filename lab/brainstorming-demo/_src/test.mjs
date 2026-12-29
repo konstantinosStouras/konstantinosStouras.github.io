@@ -16,6 +16,7 @@ await new Promise(r=>srv.listen(0,'127.0.0.1',r))
 const base=process.env.DEMO_URL||'http://127.0.0.1:'+srv.address().port+'/'
 const review=!process.env.DEMO_URL||new URL(base).hostname==='brainstorming-demo.web.app'
 const staticBase=review?base:'https://brainstorming-demo.web.app/'
+const endpoint=new URL('/api/assistant',staticBase).href
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const errors=[],requests=[]
 await mkdir('../_artifacts',{recursive:true})
@@ -25,7 +26,6 @@ async function page(options={}){
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   p.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
   // Intercept the exact gateway in regression tests so CI never spends credits.
-  const endpoint='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
   let turn=0
   await p.route(endpoint,async route=>{
     const r=route.request()
@@ -88,7 +88,9 @@ const go=async mode=>{
    for(const name of ['index.html','demo.html']){
      const r=await p.request.get(base+name)
      if(process.env.DEMO_URL)assert.match(r.headers()['x-robots-tag'],/noindex/)
-     assert(!identifyingText(await r.text()))
+     const html=await r.text()
+     assert(!identifyingText(html))
+     assert.doesNotMatch(html,/ideasearchlab|cloudfunctions\.net/i)
    }
  }
  await checkIcon()
@@ -115,7 +117,7 @@ const clean=async()=>{
 {
 await go('task')
 await pick(p,0,1)
-const url='https://europe-west1-ideasearchlab.cloudfunctions.net/brainstormingDemoAI'
+const url=endpoint
 const draft=p.getByLabel('Assistant message')
 for(const [error,notice] of [['minute',/in a minute/],['day',/midnight UTC/],['provider',/unavailable/]]){
   await p.route(url,r=>r.fulfill({json:{error}}),{times:1})
