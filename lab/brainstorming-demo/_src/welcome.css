@@ -3,7 +3,7 @@
 .welcome main{max-width:1080px;margin:auto;padding:clamp(34px,8vh,95px) 20px 30px}
 .welcome h1,.reader h1{font-weight:400;line-height:1.13;margin:0}
 .welcome h1{font-size:clamp(36px,4.2vw,58px);letter-spacing:-.025em;text-wrap:balance}
-.author{font-size:23px;margin:12px 0 2px}
+.welcome h1 + .subtitle{margin-top:clamp(16px,2.4vh,24px)}
 .subtitle{margin:6px 0 0;font-size:18px;font-style:italic;color:#636363}
 .welcome nav{margin:clamp(32px,6vh,60px) auto 34px;max-width:580px}
 .welcome section+section{margin-top:27px}

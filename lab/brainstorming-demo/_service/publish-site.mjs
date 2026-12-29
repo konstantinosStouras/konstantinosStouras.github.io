@@ -1,19 +1,18 @@
-// Create two isolated Hosting releases from the same tested Pages build.
-import { createHash } from 'node:crypto'
+// Deploy the anonymous main app by default. The separate public Hosting
+// route is set up once and has no static app files to keep in sync.
 import { identifyingText } from './api/policy.js'
-// Use the existing lab project guard. Never deploy from the experiment folder.
 import { readFileSync, copyFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [labPath,mode,audience,...extra] = process.argv.slice(2)
-if (!['review','public'].includes(audience) || !labPath || !['--check','--deploy'].includes(mode) || extra.length)
-  throw Error('Usage: node publish-site.mjs <ideasearchlab-source path> --check|--deploy review|public')
+const [labPath,mode,kind='main',...extra] = process.argv.slice(2)
+if (!['main','review','public-route'].includes(kind) || !labPath || !['--check','--deploy'].includes(mode) || extra.length)
+  throw Error('Usage: node publish-site.mjs <ideasearchlab-source path> --check|--deploy [main|public-route]')
 const lab = resolve(labPath)
 const demo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const review = audience === 'review'
-const site = review ? 'brainstorming-demo' : 'brainstorming-demo-public'
+const main = kind !== 'public-route'
+const site = main ? 'brainstorming-demo' : 'brainstorming-demo-public'
 const project = JSON.parse(readFileSync(join(lab,'.firebaserc'),'utf8')).projects.default
 if (project !== 'ideasearchlab' || site === project)
   throw Error('Expected the IdeaSearchLab source project and a separate demo site')
@@ -25,63 +24,47 @@ try {
   for (const file of ['.firebaserc','check-project.mjs'])
     copyFileSync(join(lab,file),join(stage,file))
   const web = join(stage,'public')
-  mkdirSync(join(web,'assets'),{recursive:true})
-  for (const file of ['index.html','demo.html','favicon.svg'])
-    copyFileSync(join(demo,file),join(web,file))
-  // Public tabs can still use prior builds. Review gets only its own current script,
-  // with an independent cache key so a prior public release cannot be reused.
-  const task = join(web,'demo.html')
-  const taskHtml = readFileSync(task,'utf8')
-  const currentScript = taskHtml.match(/src="\.\/assets\/(demo-[\w-]+\.js)"/)?.[1]
-  if(!currentScript)throw Error('Missing demo script')
-  let scriptReady=false
-  for (const name of readdirSync(join(demo,'assets'))) {
-    if (!/^(?:demo|index|dm-sans|dm-serif)-[\w-]+\.(?:js|css|woff2)$/.test(name)) continue
-    if(name===currentScript)scriptReady=true
-    if(review && name.endsWith('.js')){
-      if(name!==currentScript)continue
-      const js=readFileSync(join(demo,'assets',name),'utf8')
-        .replaceAll('ucdStudentId','studentId').replaceAll('UCD Student ID','Student ID')
-      const safeName='demo-'+createHash('sha256').update(js).digest('hex').slice(0,16)+'.js'
-      writeFileSync(join(web,'assets',safeName),js)
-      writeFileSync(task,taskHtml.replaceAll(currentScript,safeName))
-    }else copyFileSync(join(demo,'assets',name),join(web,'assets',name))
-  }
-  if(!scriptReady)throw Error('Missing build asset')
-  const home = join(web,'index.html')
-  const html = readFileSync(home,'utf8')
-  if((html.match(/href="mailto:/g)||[]).length!==3 || !html.includes('<div class="authors">'))
-    throw Error('Expected the three public authors before packaging')
-  if(review) {
-    // Remove the author block before upload. Never ship a hidden byline.
-    const anonymous = html.replace(/<div class="authors">[\s\S]*?(?=<p class="subtitle">)/,'')
-      .replace('<head>','<head><meta name="robots" content="noindex,nofollow,noarchive">')
-      .replace('Public demonstration ·','Research demonstration ·')
-    if(/mailto:|class="authors"/i.test(anonymous) || !anonymous.includes('demo.html#task'))
-      throw Error('Review landing page failed its isolation check')
-    writeFileSync(home,anonymous)
-    for (const name of readdirSync(web,{recursive:true})) {
+  const hosting = {site,predeploy:['node check-project.mjs']}
+  if(main){
+    const dist = join(artifacts,'main')
+    const html = readFileSync(join(dist,'index.html'),'utf8')
+    if(/mailto:|class="authors"/i.test(html)||!html.includes('demo.html#task'))
+      throw Error('Main page failed its isolation check')
+    mkdirSync(join(web,'assets'),{recursive:true})
+    for(const name of readdirSync(dist,{recursive:true})){
       if(name==='assets')continue
-      const content=readFileSync(join(web,name),'utf8')
-      if(identifyingText(content) || /ucdStudentId/i.test(content) || /brainstorming-demo-public\.web\.app/i.test(content))
-        throw Error('Attribution detected in review file '+name)
+      const path=String(name).replaceAll('\\','/')
+      if(!/^(?:index\.html|demo\.html|favicon\.svg|assets\/[\w.-]+\.(?:css|js|woff2|svg|png|jpg|jpeg|webp))$/.test(path))
+        throw Error('Unexpected public file '+name)
+      const content=readFileSync(join(dist,name),'utf8')
+      if(identifyingText(content) || /ucdStudentId|brainstorming-demo-public\.web\.app/i.test(content))
+        throw Error('Attribution in main file '+name)
+      copyFileSync(join(dist,name),join(web,name))
     }
-  }
-  const hosting = {
-    site,public:'public',predeploy:['node check-project.mjs'],
-    headers:[
-      ...(review?[{source:'**',headers:[{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]}]:[]),
-      {source:'/',headers:[{key:'Cache-Control',value:review?'no-store':'no-cache'}]},
-      {source:'**/*.html',headers:[{key:'Cache-Control',value:review?'no-store':'no-cache'}]},
+    hosting.public='public'
+    hosting.headers=[
+      {source:'**',headers:[{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
+      {source:'/',headers:[{key:'Cache-Control',value:'no-store'}]},
+      {source:'**/*.html',headers:[{key:'Cache-Control',value:'no-store'}]},
       {source:'/assets/**',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}
     ]
+  }else{
+    mkdirSync(web)
+    hosting.public='public'
+    hosting.rewrites=[{source:'**',function:{functionId:'brainstormingDemoPublic',region:'europe-west1'}}]
   }
   writeFileSync(join(stage,'firebase.json'),JSON.stringify({hosting}))
   execFileSync(process.execPath,['check-project.mjs'],options)
-  console.log('Demo site',site,'in',project,'with',readdirSync(join(web,'assets')).length,'static assets')
+  console.log('Demo site',site,'in',project,main?'main build':'public view only')
   if (mode === '--deploy')
     execFileSync('firebase',['deploy','--only','hosting:'+site,'--project',project,'--non-interactive'],
       {...options,shell:process.platform==='win32'})
+} catch(error) {
+  try {
+    const trace=readFileSync(join(stage,'firebase-debug.log'),'utf8')
+    console.error(trace.split('\n').filter(line=>/TypeError:|ReferenceError:|SyntaxError:|^ +at /.test(line)).slice(-10).join('\n'))
+  } catch {}
+  throw error
 } finally {
   rmSync(stage,{recursive:true,force:true,maxRetries:3})
 }
