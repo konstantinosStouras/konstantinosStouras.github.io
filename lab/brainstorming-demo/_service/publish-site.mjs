@@ -1,18 +1,16 @@
-// Deploy the anonymous main app by default. The separate public Hosting
-// route is set up once and has no static app files to keep in sync.
+// The Stouras page reads this single static release directly.
 import { identifyingText } from './api/policy.js'
 import { readFileSync, copyFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [labPath,mode,kind='main',...extra] = process.argv.slice(2)
-if (!['main','review','public-route'].includes(kind) || !labPath || !['--check','--deploy'].includes(mode) || extra.length)
-  throw Error('Usage: node publish-site.mjs <ideasearchlab-source path> --check|--deploy [main|public-route]')
+const [labPath,mode,...extra] = process.argv.slice(2)
+if (!labPath || !['--check','--deploy'].includes(mode) || extra.length)
+  throw Error('Usage: node publish-site.mjs <ideasearchlab-source path> --check|--deploy')
 const lab = resolve(labPath)
 const demo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const main = kind !== 'public-route'
-const site = main ? 'brainstorming-demo' : 'brainstorming-demo-public'
+const site = 'brainstorming-demo'
 const project = JSON.parse(readFileSync(join(lab,'.firebaserc'),'utf8')).projects.default
 if (project !== 'ideasearchlab' || site === project)
   throw Error('Expected the IdeaSearchLab source project and a separate demo site')
@@ -25,37 +23,31 @@ try {
     copyFileSync(join(lab,file),join(stage,file))
   const web = join(stage,'public')
   const hosting = {site,predeploy:['node check-project.mjs']}
-  if(main){
-    const dist = join(artifacts,'main')
-    const html = readFileSync(join(dist,'index.html'),'utf8')
-    if(/mailto:|class="authors"/i.test(html)||!html.includes('demo.html#task'))
-      throw Error('Main page failed its isolation check')
-    mkdirSync(join(web,'assets'),{recursive:true})
-    for(const name of readdirSync(dist,{recursive:true})){
-      if(name==='assets')continue
-      const path=String(name).replaceAll('\\','/')
-      if(!/^(?:index\.html|demo\.html|favicon\.svg|assets\/[\w.-]+\.(?:css|js|woff2|svg|png|jpg|jpeg|webp))$/.test(path))
-        throw Error('Unexpected public file '+name)
-      const content=readFileSync(join(dist,name),'utf8')
-      if(identifyingText(content) || /ucdStudentId|brainstorming-demo-public\.web\.app/i.test(content))
-        throw Error('Attribution in main file '+name)
-      copyFileSync(join(dist,name),join(web,name))
-    }
-    hosting.public='public'
-    hosting.headers=[
-      {source:'**',headers:[{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
-      {source:'/',headers:[{key:'Cache-Control',value:'no-store'}]},
-      {source:'**/*.html',headers:[{key:'Cache-Control',value:'no-store'}]},
-      {source:'/assets/**',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}
-    ]
-  }else{
-    mkdirSync(web)
-    hosting.public='public'
-    hosting.rewrites=[{source:'**',function:{functionId:'brainstormingDemoPublic',region:'europe-west1'}}]
+  const dist = join(artifacts,'main')
+  const html = readFileSync(join(dist,'index.html'),'utf8')
+  if(/mailto:|class="authors"/i.test(html)||!html.includes('<nav'))
+    throw Error('Main page failed its isolation check')
+  mkdirSync(join(web,'assets'),{recursive:true})
+  for(const name of readdirSync(dist,{recursive:true})){
+    if(name==='assets')continue
+    const path=String(name).replaceAll('\\','/')
+    if(!/^(?:index\.html|demo\.html|favicon\.svg|assets\/[\w.-]+\.(?:css|js|woff2|svg|png|jpg|jpeg|webp))$/.test(path))
+      throw Error('Unexpected public file '+name)
+    const content=readFileSync(join(dist,name),'utf8')
+    if(identifyingText(content) || /ucdStudentId/i.test(content))
+      throw Error('Attribution in main file '+name)
+    copyFileSync(join(dist,name),join(web,name))
   }
+  hosting.public='public'
+  hosting.headers=[
+    {source:'**',headers:[{key:'Access-Control-Allow-Origin',value:'*'},{key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'}]},
+    {source:'/',headers:[{key:'Cache-Control',value:'no-store'}]},
+    {source:'**/*.html',headers:[{key:'Cache-Control',value:'no-store'}]},
+    {source:'/assets/**',headers:[{key:'Cache-Control',value:'public,max-age=31536000,immutable'}]}
+  ]
   writeFileSync(join(stage,'firebase.json'),JSON.stringify({hosting}))
   execFileSync(process.execPath,['check-project.mjs'],options)
-  console.log('Demo site',site,'in',project,main?'main build':'public view only')
+  console.log('Demo site',site,'in',project,'main build')
   if (mode === '--deploy')
     execFileSync('firebase',['deploy','--only','hosting:'+site,'--project',project,'--non-interactive'],
       {...options,shell:process.platform==='win32'})

@@ -15,6 +15,7 @@ const srv=createServer(async(req,res)=>{
 await new Promise(r=>srv.listen(0,'127.0.0.1',r))
 const base=process.env.DEMO_URL||'http://127.0.0.1:'+srv.address().port+'/'
 const review=!process.env.DEMO_URL||new URL(base).hostname==='brainstorming-demo.web.app'
+const staticBase=review?base:'https://brainstorming-demo.web.app/'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const errors=[],requests=[]
 await mkdir('../_artifacts',{recursive:true})
@@ -36,7 +37,9 @@ async function page(options={}){
     if(data.messages.at(-1).content==='Suggest'&&turn===1)assert.equal(data.messages.length,3)
     await route.fulfill({json:{model:'claude-sonnet-4-6',text:++turn===1?'Pattern relay':'Another answer'}})
   })
-  p.on('request',r=>{requests.push(r.url());if(r.url()===endpoint||r.url()===base+'favicon.svg'&&r.method()==='GET')return;if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
+  p.on('request',r=>{requests.push(r.url());if(r.url()===endpoint||r.url()===staticBase+'favicon.svg'&&r.method()==='GET')return;
+    if(!review&&r.method()==='GET'&&r.url().startsWith(staticBase)&&['fetch','script','font','stylesheet'].includes(r.resourceType()))return;
+    if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
   return p
 }
 const shot=async(p,id)=>{await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);await p.screenshot({path:'../_artifacts/'+id+'.png'})}
@@ -69,13 +72,14 @@ try{
 const press=name=>btn(p,name).click()
 const checkIcon=async()=>{
  const icon=await p.locator('link[rel=icon]').getAttribute('href')
- assert.equal(new URL(icon,p.url()).href,base+'favicon.svg')
- const res=await p.request.get(base+'favicon.svg')
+ assert.equal(new URL(icon,p.url()).href,staticBase+'favicon.svg')
+ const res=await p.request.get(staticBase+'favicon.svg')
  assert.match(res.headers()['content-type'],/image\/svg\+xml/)
  assert.equal((await res.text()).replace(/\r/g,''),(await readFile('public/favicon.svg','utf8')).replace(/\r/g,''))
 }
 const go=async mode=>{
  await p.goto(base)
+ await p.locator('main h1').waitFor()
  assert.equal(await p.locator('a[href^="mailto:"]').count(),review?0:3)
  if(review){
    const gap=await p.evaluate(()=>document.querySelector('.subtitle').getBoundingClientRect().top-document.querySelector('h1').getBoundingClientRect().bottom)
@@ -88,7 +92,9 @@ const go=async mode=>{
    }
  }
  await checkIcon()
- await p.locator('a[href$="#'+mode+'"]').click()
+ const link=p.locator('nav a[href$="#'+mode+'"]')
+ if(await link.count())await link.click()
+ else await p.goto(base+(review?'demo.html':'')+'#'+mode)
  await p.locator('#root > header').waitFor()
  await checkIcon()
 }
@@ -316,6 +322,7 @@ p=await page()
 for(const [width,height] of [[390,844],[768,1024],[1280,720]]){
  p=await page({viewport:{width,height},hasTouch:true,isMobile:width<800})
  await p.goto(base)
+ await p.locator('main h1').waitFor()
  await clean();await shot(p,'home'+width)
  await go('task')
  const choose=async(i,v)=>{

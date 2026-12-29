@@ -1,3 +1,5 @@
+import './canonical'
+import {studyTitle} from './title'
 import {useCallback,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './styles/globals.css'
@@ -47,11 +49,11 @@ function Reader({index,jump,pair,change}){
       <div className="options">
         <Picker label="Instruction section" choices={sections} value={index} onChange={jump}/>
         <Treatments pair={pair} change={change}/>
-        <a href="demo.html#task">Try a brainstorming task →</a>
+        <a href="#task">Try a brainstorming task →</a>
       </div>
       <div className="pager"><button disabled={!index} onClick={()=>jump(index-1)}>← Previous</button>
         <span>{index+1} of {sections.length}</span>
-        {index<sections.length-1?<button onClick={()=>jump(index+1)}>Next →</button>:<a href="demo.html#task">Try task →</a>}
+        {index<sections.length-1?<button onClick={()=>jump(index+1)}>Next →</button>:<a href="#task">Try task →</a>}
       </div>
     </div>
     {index===1?<DemoTour/>:index===9?<Survey/>:
@@ -104,7 +106,7 @@ function App(){
   }
   useLayoutEffect(()=>{window.scrollTo(0,0)},[index,screen,attempt,stage])
   useEffect(()=>{
-    document.title=(reader?'Instructions':full?'Full study':stages[stage][0])+' | Brainstorming Effectiveness in the GenAI Era'
+    document.title=(reader?'Instructions':full?'Full study':stages[stage][0])+' | '+studyTitle
   },[stage])
   const session={quick:!reader&&!full,reader,phaseConfig,aiConfig:{individualAI:!!pair[0],groupAI:!!pair[1]}}
   const screens={

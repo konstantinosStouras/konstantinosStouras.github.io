@@ -14,7 +14,7 @@ exports.brainstormingDemoAI = functions.region('europe-west1')
     res.set('Cache-Control','no-store').vary('Origin')
     const origin=req.get('Origin')
     const review=origin==='https://brainstorming-demo.web.app'
-    if(!review&&!['https://www.stouras.com','https://stouras.com','https://brainstorming-demo-public.web.app'].includes(origin))return res.sendStatus(403)
+    if(!review&&!['https://www.stouras.com','https://stouras.com'].includes(origin))return res.sendStatus(403)
     res.set('Access-Control-Allow-Origin',origin)
     if(req.method==='OPTIONS'){
       res.set('Access-Control-Allow-Methods','POST')
