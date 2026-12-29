@@ -14,6 +14,7 @@ const srv=createServer(async(req,res)=>{
 })
 await new Promise(r=>srv.listen(0,'127.0.0.1',r))
 const base=process.env.DEMO_URL||'http://127.0.0.1:'+srv.address().port+'/'
+const review=new URL(base).hostname==='brainstorming-demo.web.app'
 const browser=await chromium.launch({channel:process.env.BROWSER||'chrome'})
 const errors=[],requests=[]
 await mkdir('../_artifacts',{recursive:true})
@@ -75,6 +76,15 @@ const checkIcon=async()=>{
 }
 const go=async mode=>{
  await p.goto(base)
+ assert.equal(await p.locator('a[href^="mailto:"]').count(),review?0:3)
+ if(review){
+   const {identifyingText}=await import('../_service/api/policy.js')
+   for(const name of ['index.html','demo.html']){
+     const r=await p.request.get(base+name)
+     assert.match(r.headers()['x-robots-tag'],/noindex/)
+     assert(!identifyingText(await r.text()))
+   }
+ }
  await checkIcon()
  await p.locator('a[href$="#'+mode+'"]').click()
  await p.locator('#root > header').waitFor()
@@ -176,6 +186,11 @@ const combos=()=>p.getByRole('combobox')
 for(let i=1;i<10;i++){
  await press(/Next →/);await clean()
  if(i===1)await shot(p,'tour')
+ if(i===2){
+   await p.locator('summary').click()
+   assert.match(await body(p),/Student ID/)
+   assert.equal((await body(p)).includes('UCD Student ID'),!review)
+ }
  if(i===3||i===6)assert.match(await body(p),/You have 15 minutes/)
 }
 await pick(p,0,4)

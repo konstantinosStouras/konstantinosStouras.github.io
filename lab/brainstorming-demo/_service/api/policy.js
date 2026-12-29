@@ -38,4 +38,10 @@ async function reserve(file,now=Date.now()){
   }
   return 'minute'
 }
-module.exports={model,brief,validate,reserve}
+// Server and release checks only. Never bundle the attribution list into the client.
+function identifyingText(value){
+  const normalized=value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'')
+  return /sanaz|behrooz|jeeva|somasundaram|konstantinos|stouras|universitycollegedublin|ieuniversity|ucdie|ieedu|ucdbusiness|smurfitschool/.test(normalized)
+    || /\b(?:UCD|IE Business School|Kostas)\b/i.test(value)
+}
+module.exports={model,brief,validate,reserve,identifyingText}

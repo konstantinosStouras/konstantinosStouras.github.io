@@ -5,7 +5,7 @@ const functions = require('firebase-functions/v1')
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore } = require('firebase-admin/firestore')
 const { getStorage } = require('firebase-admin/storage')
-const { validate, reserve, model, brief } = require('./policy')
+const { validate, reserve, model, brief, identifyingText } = require('./policy')
 initializeApp()
 
 exports.brainstormingDemoAI = functions.region('europe-west1')
@@ -13,7 +13,8 @@ exports.brainstormingDemoAI = functions.region('europe-west1')
   .https.onRequest(async (req,res)=>{
     res.set('Cache-Control','no-store').vary('Origin')
     const origin=req.get('Origin')
-    if(!['https://www.stouras.com','https://stouras.com','https://brainstorming-demo.web.app'].includes(origin))return res.sendStatus(403)
+    const review=origin==='https://brainstorming-demo.web.app'
+    if(!review&&!['https://www.stouras.com','https://stouras.com','https://brainstorming-demo-public.web.app'].includes(origin))return res.sendStatus(403)
     res.set('Access-Control-Allow-Origin',origin)
     if(req.method==='OPTIONS'){
       res.set('Access-Control-Allow-Methods','POST')
@@ -44,6 +45,8 @@ exports.brainstormingDemoAI = functions.region('europe-west1')
       const result=await response.json()
       const text=result.content?.find(part=>part.type==='text')?.text
       if(!text?.trim()||result.model!==model)return res.status(502).json({error:'no_reply'})
+      // Keep replies on the anonymous site free of attribution, including follow-ups.
+      if(review && identifyingText(text))return res.json({model:result.model,text:'Please ask about the product design task.'})
       return res.json({model:result.model,text})
     }catch(error){
       // Never log provider payloads, headers, messages or SDK error objects.

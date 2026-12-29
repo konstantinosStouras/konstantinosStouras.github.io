@@ -32,3 +32,9 @@ test('concurrent budget, daily and minute resets',async()=>{
   assert.equal(await reserve(file,86400000),null)
   assert.equal(metadata.daily,'1')
 })
+test('review attribution checks',()=>{
+  const {identifyingText}=require('./policy')
+  for(const sample of ['Stouras', 'Sanaz', 'Jeeva','University College Dublin','IE University','@student.ie.edu','@ucd.ie','UCD'])
+    assert(identifyingText(sample))
+  assert(!identifyingText('Try a fabric that changes colour at 37°C.'))
+})
