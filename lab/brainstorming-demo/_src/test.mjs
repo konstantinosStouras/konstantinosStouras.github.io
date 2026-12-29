@@ -5,10 +5,10 @@ import {extname} from 'node:path'
 import assert from 'node:assert/strict'
 const srv=createServer(async(req,res)=>{
   let file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html'
-  if(!/^(?:index\.html|demo\.html|assets\/[\w.-]+)$/.test(file)){res.writeHead(404);res.end();return}
+  if(!/^(?:index\.html|demo\.html|favicon\.svg|assets\/[\w.-]+)$/.test(file)){res.writeHead(404);res.end();return}
   try{
     let data=await readFile('../'+file)
-    res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2'})[extname(file)])
+    res.setHeader('Content-Type',({'.svg':'image/svg+xml','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.woff2':'font/woff2'})[extname(file)])
     res.end(data)
   }catch{res.writeHead(404);res.end()}
 })
@@ -35,7 +35,7 @@ async function page(options={}){
     if(data.messages.at(-1).content==='Suggest'&&turn===1)assert.equal(data.messages.length,3)
     await route.fulfill({json:{model:'claude-sonnet-4-6',text:++turn===1?'Pattern relay':'Another answer'}})
   })
-  p.on('request',r=>{requests.push(r.url());if(r.url()===endpoint)return;if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
+  p.on('request',r=>{requests.push(r.url());if(r.url()===endpoint||r.url()===base+'favicon.svg'&&r.method()==='GET')return;if(r.method()!=='GET'||!r.url().startsWith(base)||!['document','script','stylesheet','font'].includes(r.resourceType()))errors.push(r.url())})
   return p
 }
 const shot=async(p,id)=>{await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(300);await p.screenshot({path:'../_artifacts/'+id+'.png'})}
@@ -66,7 +66,20 @@ let p=await page()
 try{
 
 const press=name=>btn(p,name).click()
-const go=async mode=>{await p.goto(base);await p.locator('a[href$="#'+mode+'"]').click();await p.locator('#root > header').waitFor()}
+const checkIcon=async()=>{
+ const icon=await p.locator('link[rel=icon]').getAttribute('href')
+ assert.equal(new URL(icon,p.url()).href,base+'favicon.svg')
+ const res=await p.request.get(base+'favicon.svg')
+ assert.match(res.headers()['content-type'],/image\/svg\+xml/)
+ assert.equal((await res.text()).replace(/\r/g,''),(await readFile('public/favicon.svg','utf8')).replace(/\r/g,''))
+}
+const go=async mode=>{
+ await p.goto(base)
+ await checkIcon()
+ await p.locator('a[href$="#'+mode+'"]').click()
+ await p.locator('#root > header').waitFor()
+ await checkIcon()
+}
 const title=()=>p.getByPlaceholder('Idea title',{exact:true})
 const add=async(n,group=false)=>{
  await title().fill(n)
