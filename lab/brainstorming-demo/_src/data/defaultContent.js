@@ -21,18 +21,24 @@
 
 import { isHtmlEmpty } from '../components/RichText'
 
+// Saved participant copy, with Word-specific markup removed.
+const criteria =
+  '<li><strong>Novelty:</strong> Is the idea original, innovative, and rare — does it depart from existing knowledge and conventional solutions?</li>' +
+  '<li><strong>Usefulness:</strong> Is the idea practical, effective, and useful — does it offer real value and relevance for the problem at hand?</li>' +
+  '<li><strong>Overall Quality:</strong> Is the idea strong on both novelty and usefulness? Both dimensions must be present for an idea to be genuinely creative</li>'
+
 export const DEFAULT_CONTENT = {
   welcome: {
     body:
-      '<h1>Welcome to the Ideation Challenge 💡</h1>' +
+      '<h1>Welcome to the Ideation Challenge<span style="font-size:24px">💡</span></h1>' +
       '<p><strong>Generate, evaluate, and select promising smart materials and wearable technology product concepts.</strong></p>' +
-      '<h2>Welcome 👋</h2>' +
+      '<p><br></p><p><strong>Welcome 👋</strong></p>' +
       '<p>You are about to take part in an ideation challenge focused on generating and evaluating new product concepts in the <strong>smart materials and wearable technology market</strong>.</p>' +
       '<p>The goal of this study is to understand how people generate the best ideas when developing new products for an existing or an emerging market.</p>' +
       '<p>The study will involve 3 phases:</p>' +
-      '<p><strong>Phase 1 – Individual Ideation</strong> Work independently to come up with 3 potential product ideas.</p>' +
-      '<p><strong>Phase 2 – Group Ideation</strong> Join a group of 3 to share, discuss, and refine ideas together.</p>' +
-      '<p><strong>Phase 3 – Group Voting and Final Selection</strong> As a group, review all ideas and agree on the top 3 ideas.</p>' +
+      '<p><strong>Phase 1 – Individual Ideation Phase</strong> Work independently to come up with 3 potential product ideas.</p>' +
+      '<p><strong>Phase 2 – Group Ideation Phase</strong> Join a group of 3 to share, discuss, and refine ideas together.</p>' +
+      '<p><strong>Final Selection</strong> As a group, review all ideas and agree on the top 3 ideas.</p><p>&nbsp;</p>' +
       '<p>We will evaluate the quality of your ideas independently through external reviewers. If an idea selected by your group is among the <strong>top 5 ideas among 50 groups</strong>, you will receive an award in the form of an <strong>Amazon Voucher worth €50</strong>.</p>' +
       '<p>Please follow the instructions carefully and complete each phase within the specified time.</p>' +
       '<p>Thank you for taking part in the study.</p>',
@@ -57,12 +63,12 @@ export const DEFAULT_CONTENT = {
       '<h2>Instructions</h2>' +
       "<p>In this phase you work <strong>completely on your own</strong> — please do not communicate or collaborate with others.</p>" +
       '<p>Your goal: generate ideas for the <strong>smart materials and wearable technology</strong> market. You will design a <strong>completely new product using a fabric that changes color when it reaches 37°C (body temperature)</strong>. Consider what users currently have and what unmet needs remain.</p>' +
-      "<p>This phase has two timed steps: <strong>{genMinutes} minutes to write your ideas</strong>, then <strong>{selMinutes} minutes to choose the best {ideasCarried}</strong> to carry into the group phase. A timer for the current step is shown at the top, and you'll move on automatically when it ends — so work efficiently.</p>" +
+      "<p>You have <strong>{minutes} minutes</strong> — a timer is shown at the top, and you'll move on automatically when it ends. Work efficiently: the ideas you create here are the ones you'll bring into the group phase.</p>" +
       '<h3>Your task</h3>' +
       '<ul>' +
       '<li>Generate original product ideas, big or small</li>' +
       '<li>Give each one a clear <strong>title</strong> and a short <strong>description</strong></li>' +
-      '<li>When your ideas are in, click <strong>Proceed to Selection</strong> and double-click your best <strong>{ideasCarried} ideas</strong> to carry them into the group phase</li>' +
+      '<li>Double-click your best <strong>{ideasCarried}&nbsp;ideas</strong> to carry them into the group phase</li>' +
       '</ul>',
     brief:
       '<p>Design a <strong>completely new product using a fabric that changes color when it reaches 37°C (body temperature)</strong>, for the <strong>smart materials and wearable technology</strong> market. Consider what users currently have and what unmet needs remain.</p>' +
@@ -70,14 +76,9 @@ export const DEFAULT_CONTENT = {
       '<p><strong>TITLE:</strong> Body-Heat Reveal Tee<br><strong>DESCRIPTION:</strong> A t-shirt that reveals a hidden pattern wherever your body heat warms the fabric, shifting as you move — no electronics needed.</p>' +
       "<p>You can generate up to <strong>{maxIdeas} original product ideas</strong>. Each idea should include an <strong>idea title</strong> and a <strong>description</strong> explaining what it does, how it works, and why it's unique.</p>" +
       '<p>Use the following <strong>evaluation criteria</strong> to guide your thinking:</p>' +
-      '<ul>' +
-      '<li><strong>Novelty:</strong> Is the idea new, surprising, and original?</li>' +
-      '<li><strong>Feasibility:</strong> Can it be developed with today\'s technology?</li>' +
-      '<li><strong>Financial Value:</strong> Does it have market potential?</li>' +
-      '<li><strong>Overall Quality:</strong> Is it well-structured and relevant?</li>' +
-      '</ul>' +
+      '<ul style="list-style-type:circle;margin-left:1.5em">' + criteria + '</ul>' +
       '<p>[AI] A <strong>private</strong> AI assistant, powered by {aiModel}, is available on the right to help you brainstorm, develop, refine, and select your ideas. Your conversation is yours alone — only you can see it.</p>' +
-      "<p>When you're done writing ideas, click <strong>Proceed to Selection</strong> — that step has its own time — and <strong>double-click</strong> your best <strong>{ideasCarried} ideas</strong> to select them. These will be carried forward to the group phase.</p>",
+      "<p>When you're done, <strong>double-click</strong> your best <strong>{ideasCarried} ideas</strong> to select them. These will be carried forward to the group phase.</p>",
   },
 
   group: {
@@ -92,8 +93,8 @@ export const DEFAULT_CONTENT = {
       "<li>Build on each other's ideas, and generate brand-new ideas together as a team</li>" +
       '<li>Agree on your group&rsquo;s <strong>{votes} best ideas</strong> and vote for them</li>' +
       '</ul>' +
-      "<p>This phase has two timed steps: <strong>{ideationMinutes} minutes of group ideation</strong>, then <strong>{votingMinutes} minutes to vote</strong> for the ideas that represent your group. A timer for the current step is shown at the top, and you'll move on automatically when it ends — so collaborate efficiently.</p>" +
-      "<p>If your group's selected idea ranks among the <strong>top five across all groups</strong>, every member wins a <strong>€50 Amazon voucher</strong>.</p>" +
+      "<p>You have <strong>{minutes} minutes</strong> for this phase. A timer is shown at the top, and you'll move on automatically when it ends — so collaborate efficiently.</p>" +
+      "<p>If your group's selected idea ranks among the <strong>top 5 across all 50 groups</strong>, every member wins a <strong>€50 Amazon voucher</strong>.</p>" +
       '<p>Work as one team — great ideas grow through collaboration! ☘️</p>',
     brief:
       '<h3>Your task</h3>' +
@@ -104,17 +105,12 @@ export const DEFAULT_CONTENT = {
       '<li><strong>Review all ideas together</strong> — both the individual ideas and your new group ideas — before deciding.</li>' +
       '<li>Use the <strong>group chat</strong> to share feedback, opinions, and possible combinations.</li>' +
       '<li>Evaluate every idea on:' +
-        '<ul>' +
-        '<li><strong>Novelty:</strong> Is the idea new, surprising, and original?</li>' +
-        "<li><strong>Feasibility:</strong> Can it be developed with today's technology?</li>" +
-        '<li><strong>Financial Value:</strong> Does it have market potential?</li>' +
-        '<li><strong>Overall Quality:</strong> Is it well-structured and relevant?</li>' +
-        '</ul>' +
+        '<ul>' + criteria + '</ul>' +
       '</li>' +
       '<li>Discuss how each idea measures up and decide which ones stand out.</li>' +
       '<li>When your group is ready, click <strong>Proceed to Voting</strong>, double-click the <strong>{votes} ideas</strong> that should represent your group, then press <strong>Submit Votes</strong>.</li>' +
       '</ol>' +
-      "<p>Remember: if your group's chosen idea ranks among the <strong>top five across all groups</strong>, every member wins a <strong>€50 Amazon voucher</strong>.</p>" +
+      "<p>Remember: if your group's chosen idea ranks among the <strong>top 5 across 50 groups</strong>, every member wins a <strong>€50 Amazon voucher</strong>.</p>" +
       '<p>[AI] A <strong>group-shared</strong> AI assistant, powered by {aiModel}, is available on the right to help your group discuss, refine, and select ideas. Everyone sees the same conversation — all messages and replies are shared across the group.</p>',
   },
 

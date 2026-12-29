@@ -122,15 +122,15 @@ export default function AIChat({ sessionId, scope, scopeId, aiConfig }) {
   return (
     <div className={styles.panel}>
       <div className={styles.header}>
-        <span className={styles.title}>Claude Sonnet 4.6</span>
+        <span className={styles.title}>AI Assistant</span>
         <span className={styles.badge}>{scope}</span>
       </div>
 
       <div aria-live="polite" className={styles.messageList} ref={listRef} onScroll={handleListScroll}>
         {messages.length === 0 && !sending && (
           <div className={styles.empty}>
-
-            <p>Ask for an idea, share a draft for feedback or compare two concepts. Claude sees only this assistant chat.</p>
+            <div className={styles.emptyIcon} aria-hidden="true">◈</div>
+            <p>Ask the AI anything to help with your ideation.</p>
           </div>
         )}
 

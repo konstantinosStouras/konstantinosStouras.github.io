@@ -59,7 +59,6 @@ a{color:#235a8d}
 }
 
 
-.shortBrief{font:15px/1.5 var(--font-body);margin:0 auto 6px}
 .lens:has(table){max-height:250px}
 .sheet h1,.sheet h2,.sheet h3{font-weight:400}
 @media(max-width:600px){
@@ -69,5 +68,4 @@ a{color:#235a8d}
   .reader button{font-size:15px;padding-inline:9px}
   .picker>button{min-height:42px}
   .top{padding-block:9px}
-  .shortBrief{font-size:14px}
 }

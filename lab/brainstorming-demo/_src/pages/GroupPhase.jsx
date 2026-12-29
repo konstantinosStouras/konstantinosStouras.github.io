@@ -254,7 +254,7 @@ export default function GroupPhase() {
   const [groupStartedAt, setGroupStartedAt] = useState(null)
   const [groupVotingStartedAt, setGroupVotingStartedAt] = useState(null)
 
-  const [briefOpen, setBriefOpen] = useState(!session.quick)
+  const [briefOpen, setBriefOpen] = useState(true)
   const [showConsensus, setShowConsensus] = useState(false)
   // 'intro' = the reminder shown when voting opens; 'warn' = re-shown on submit
   // when the group's votes are spread across different ideas (no consensus).
@@ -1007,7 +1007,6 @@ export default function GroupPhase() {
       always-visible "Hide/Show task description" pill button below it. */
   const taskBrief = (
     <div className={styles.briefWrap}>
-      {!briefOpen && <p className="shortBrief">Design a new product using fabric that changes colour at 37°C. Consider novelty, feasibility, financial value and overall quality.</p>}
         {briefOpen && (
         <div className={styles.brief}>
           <div className={styles.briefHeader}>Task Brief</div>

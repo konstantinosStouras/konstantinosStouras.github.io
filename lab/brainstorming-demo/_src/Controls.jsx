@@ -3,11 +3,13 @@ import {useModel} from './runtime'
 import {topUpSelection} from './utils/carryForward'
 import {tally} from './utils/db'
 
+import {phaseConfig as pc} from './data/study'
+
 export const stages=[
-  ['Individual ideation','Write up to five ideas in 10 minutes. Only you see your drafts.'],
-  ['Individual selection','Choose up to three in 3 minutes. This shortcut supplies five sample ideas. The computer fills gaps from the remaining ideas.'],
-  ['Group ideation','Discuss nine carried ideas with two simulated teammates. You have 15 minutes to develop new concepts.'],
-  ['Group voting','Review carried and new concepts. Cast three votes in 5 minutes. The team sees live totals.']
+  ['Individual ideation',`Write up to five ideas in ${pc.individualGenerationDuration/60} minutes. Only you see your drafts.`],
+  ['Individual selection',`Choose up to three in ${pc.individualSelectionDuration/60} minutes. This shortcut supplies five sample ideas. The computer fills gaps from the remaining ideas.`],
+  ['Group ideation',`Discuss nine carried ideas with two simulated teammates. You have ${pc.groupIdeationDuration/60} minutes to develop new concepts.`],
+  ['Group voting',`Review carried and new concepts. Cast three votes in ${pc.groupVotingDuration/60} minutes. The team sees live totals.`]
 ]
 export const individual=[
   ['No AI','Work alone without an assistant during writing and selection. Group access is unchanged.'],

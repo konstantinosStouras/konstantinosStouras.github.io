@@ -75,7 +75,7 @@ export default function IndividualPhase() {
   const [participantLoaded, setParticipantLoaded] = useState(false)
   const [individualStartedAt, setIndividualStartedAt] = useState(null)
 
-  const [briefOpen, setBriefOpen] = useState(!session.quick)
+  const [briefOpen, setBriefOpen] = useState(true)
   // Everything currently marked to carry into the group phase (the
   // participant's own picks AND the computer's), and the subset the computer
   // chose (see markDone). Both mirror the documents' `selected`/`selectedBy`;
@@ -761,7 +761,6 @@ export default function IndividualPhase() {
       {/* Collapsible task brief, toggled by the always-visible
           "Hide/Show task description" pill button below it */}
       <div className={styles.briefWrap}>
-        {!briefOpen && <p className="shortBrief">Design a new product using fabric that changes colour at 37°C. Consider novelty, feasibility, financial value and overall quality.</p>}
         {briefOpen && (
           <div className={styles.brief}>
             <div className={styles.briefHeader}>Task Brief</div>

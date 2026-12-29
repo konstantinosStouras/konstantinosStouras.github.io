@@ -2,7 +2,7 @@ import {useCallback,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './styles/globals.css'
 import './demo.css'
-import {Runtime,useModel} from './runtime'
+import {Runtime,useModel,useAIModelLabel} from './runtime'
 import {reset} from './utils/db'
 import {Controls,Picker,Treatments,stages} from './Controls'
 import {DEFAULT_CONTENT as copy} from './data/defaultContent'
@@ -15,15 +15,14 @@ import Individual from './pages/IndividualPhase'
 import Group from './pages/GroupPhase'
 import Survey from './pages/Survey'
 
-const phaseConfig={individualPhaseActive:true,groupPhaseActive:true,groupSize:3,
-  maxIdeasIndividual:5,ideasCarriedToGroup:3,individualGenerationDuration:600,
-  individualSelectionDuration:180,groupIdeationDuration:900,groupVotingDuration:300}
+import {phaseConfig} from './data/study'
+import {individualTimers,groupTimers,minutesOf} from './utils/phaseTimers'
 const sections=[
  ['Welcome','See the research question and the group prize.',copy.welcome.body],
  ['Guided tour','Step through the original illustrated tour of the decision screens.'],
  ['Registration and matching','See what happened before the first timed task.'],
  ['Individual instructions','Read the rules for generating and selecting concepts.',copy.individual.instructions],
- ['Individual task brief','See the sample idea and the four criteria.',copy.individual.brief],
+ ['Individual task brief','See the sample idea and the three criteria.',copy.individual.brief],
  ['Individual selection','Review which ideas go forward.'],
  ['Group instructions','See the collaboration and voting schedule.',copy.group.instructions],
  ['Group task brief','Review the shared workspace and selection rules.',copy.group.brief],
@@ -39,7 +38,9 @@ function Matching({go}){
 }
 function Reader({index,jump,pair,change}){
   const [name,,html]=sections[index]
-  const vars={genMinutes:10,selMinutes:3,ideationMinutes:15,votingMinutes:5,ideasCarried:3,maxIdeas:5,votes:3,aiModel:'Claude Sonnet 4.6'}
+  const timing=index<6?individualTimers(phaseConfig):groupTimers(phaseConfig)
+  const vars={minutes:minutesOf(timing.total),ideasCarried:phaseConfig.ideasCarriedToGroup,
+    maxIdeas:phaseConfig.maxIdeasIndividual,votes:3,aiModel:useAIModelLabel()}
   return <>
     <div className="reader">
       <h1>Read instructions</h1>
