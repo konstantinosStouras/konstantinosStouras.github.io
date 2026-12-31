@@ -74,6 +74,7 @@ try{
       assert.deepEqual(await links.locator('time').allTextContents(),['23 June 2026','22 December 2026'])
       const notes=panel.locator('.records a + p')
       assert.equal(await notes.count(),2)
+      assert.deepEqual(await notes.evaluateAll(items=>items.map(p=>getComputedStyle(p).textAlign)),['justify','justify'])
       assert(await notes.first().isVisible() && await notes.last().isVisible())
       assert(await links.first().isVisible() && await links.last().isVisible())
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
