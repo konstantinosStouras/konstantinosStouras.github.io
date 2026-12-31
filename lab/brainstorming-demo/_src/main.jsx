@@ -4,12 +4,10 @@ import {useCallback,useEffect,useLayoutEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './styles/globals.css'
 import './demo.css'
-import {Runtime,useModel,useAIModelLabel} from './runtime'
+import {Runtime,useModel} from './runtime'
 import {reset} from './utils/db'
-import {Controls,Picker,Treatments,stages} from './Controls'
-import {DEFAULT_CONTENT as copy} from './data/defaultContent'
+import {Controls,stages} from './Controls'
 import {COUNTRIES,DEFAULT_REGISTRATION} from './data/formDefaults'
-import RichText from './components/RichText'
 import GroupResults from './components/GroupResults'
 import Welcome from './pages/Welcome'
 import DemoTour from './pages/DemoTour'
@@ -18,19 +16,6 @@ import Group from './pages/GroupPhase'
 import Survey from './pages/Survey'
 
 import {phaseConfig} from './data/study'
-import {individualTimers,groupTimers,minutesOf} from './utils/phaseTimers'
-const sections=[
- ['Welcome','See the research question and the group prize.',copy.welcome.body],
- ['Guided tour','Step through the original illustrated tour of the decision screens.'],
- ['Registration and matching','See what happened before the first timed task.'],
- ['Individual instructions','Read the rules for generating and selecting concepts.',copy.individual.instructions],
- ['Individual task brief','See the sample idea and the three criteria.',copy.individual.brief],
- ['Individual selection','Review which ideas go forward.'],
- ['Group instructions','See the collaboration and voting schedule.',copy.group.instructions],
- ['Group task brief','Review the shared workspace and selection rules.',copy.group.brief],
- ['Group voting','Read the consensus reminder shown before voting.'],
- ['Post-play survey','Browse the questions and the final creative thinking task.']
-]
 function Matching({go}){
   const [choice,setChoice]=useState('')
   return <><h1>Registration and matching</h1>
@@ -76,37 +61,6 @@ function Matching({go}){
       {choice==='disagree'?'Exit study':choice==='agree'?'Continue to waiting room':'Continue'}
     </button>}</>
 }
-function Reader({index,jump,pair,change}){
-  const [name,,html]=sections[index]
-  const timing=index<6?individualTimers(phaseConfig):groupTimers(phaseConfig)
-  const vars={minutes:minutesOf(timing.total),ideasCarried:phaseConfig.ideasCarriedToGroup,
-    maxIdeas:phaseConfig.maxIdeasIndividual,votes:3,aiModel:useAIModelLabel()}
-  return <>
-    <div className="reader">
-      <h1>Read instructions</h1>
-      <div className="options">
-        <Picker label="Instruction section" choices={sections} value={index} onChange={jump}/>
-        <Treatments pair={pair} change={change}/>
-        <a href="#task">Try a brainstorming task →</a>
-      </div>
-      <div className="pager"><button disabled={!index} onClick={()=>jump(index-1)}>← Previous</button>
-        <span>{index+1} of {sections.length}</span>
-        {index<sections.length-1?<button onClick={()=>jump(index+1)}>Next →</button>:<a href="#task">Try task →</a>}
-      </div>
-    </div>
-    {index===1?<DemoTour/>:index===9?<Survey/>:
-    <article className="sheet">
-      {html&&<>{[4,7].includes(index)&&<h1>{name}</h1>}<RichText html={html} vars={vars} aiOn={!!pair[index<6?0:1]}/></>}
-      {index===2&&<Matching/>}
-      {index===5&&<><h1>Individual Selection Phase</h1><p>Double-click your best three ideas or use the selection buttons. Select at least one idea to enable Finish &amp; Submit. If you go back to writing, your selection timer keeps running.</p><p>If you choose fewer than three, the computer fills the remaining places from your other ideas. If you wrote fewer than three, all go forward.</p></>}
-      {index===8&&<><h1>Reach consensus on your group’s ideas</h1>
-        <p>Discuss with your group and try to agree on the 3 ideas that best represent your work, then cast your votes.</p>
-        <p><b>“Consensus” simply means agreeing together.</b> Your group votes for the same ideas, rather than each member picking their own.</p>
-        <p>If your group does not reach consensus, the system will pick ideas at random for you, and that can lower your score.</p>
-        <aside className="lens">Implementation note · The warning encourages agreement. The program counts votes and keeps the first three by tally, resolving ties by first occurrence in the ordered ballots.</aside></>}
-    </article>}
-  </>
-}
 function Finish({full}){
   return <article className="sheet"><h1>{full?'All done.':'Group selection complete'}</h1>
     <GroupResults sessionId="local" groupId="team"/>
@@ -115,22 +69,20 @@ function Finish({full}){
     <a href="./">Back to welcome</a></article>
 }
 const mode=location.hash.slice(1)
-const full=mode==='study',reader=mode==='instructions'
-if(!['instructions','study','task'].includes(mode))location.replace('./')
+const full=mode==='study'
+const validMode=full||mode==='task'
 window.addEventListener('hashchange',()=>location.reload())
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-reset(full||reader?-1:0)
+reset(full?-1:0)
 function App(){
   const [screen,setScreen]=useState(full?'welcome':'individual')
-  const [index,jump]=useState(0)
-  const [pair,setPair]=useState(full||reader?[1,1]:[0,0])
+  const [pair,setPair]=useState(full?[1,1]:[0,0])
   const [keep,setKeep]=useState(false)
   const [attempt,setAttempt]=useState(0)
   const {me}=useModel()
   const stage=screen==='individual'?Number(me.individualStage==='selection'):screen==='group'?2+Number(me.groupStage==='voting'):3
   const navigate=useCallback(path=>{
     const next=path.split('/').pop()
-    if(reader){jump(next==='register'?2:0);return}
     setScreen(!full&&next==='survey'?'done':next)
   },[])
   function restart(i){
@@ -139,14 +91,14 @@ function App(){
     setAttempt(a=>a+1)
   }
   function change(next){
-    if(!reader&&!keep)restart(stage)
+    if(!keep)restart(stage)
     setPair(next)
   }
-  useLayoutEffect(()=>{window.scrollTo(0,0)},[index,screen,attempt,stage])
+  useLayoutEffect(()=>{window.scrollTo(0,0)},[screen,attempt,stage])
   useEffect(()=>{
-    document.title=(reader?'Instructions':full?'Full study':stages[stage][0])+' | '+studyTitle
+    document.title=(full?'Full study':stages[stage][0])+' | '+studyTitle
   },[stage])
-  const session={quick:!reader&&!full,reader,phaseConfig,aiConfig:{individualAI:!!pair[0],groupAI:!!pair[1]}}
+  const session={quick:!full,phaseConfig,aiConfig:{individualAI:!!pair[0],groupAI:!!pair[1]}}
   const screens={
     welcome:<Welcome/>,tour:<DemoTour/>,register:<article className="sheet"><Matching go={navigate}/></article>,
     lobby:<article className="sheet"><h1>You’re in.</h1><p>Your group is ready. In the study, groups formed as people joined. You’ll work alone first.</p><button className="btn-primary" onClick={()=>navigate('individual')}>Read individual instructions</button></article>,
@@ -154,11 +106,10 @@ function App(){
   }
   return <Runtime.Provider value={{navigate,session}}>
     <header className="reader top"><a href="./">← Back to welcome</a>
-      <span>{full?'Full study · Simulated team · Live AI':reader?'Demo · No study data collected':'Demo'}</span></header>
-    {reader?<Reader {...{index,jump,pair,change}}/>:<>
-      {!full&&<Controls {...{stage,pair,change,restart,keep,setKeep}}/>}
-      <main className="experiment" key={attempt}>{screens[screen]}</main>
-    </>}
+      <span>{full?'Full study · Simulated team · Live AI':'Exact demo of the research study'}</span></header>
+    {!full&&<Controls {...{stage,pair,change,restart,keep,setKeep}}/>}
+    <main className="experiment" key={attempt}>{screens[screen]}</main>
   </Runtime.Provider>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+if(validMode)createRoot(document.getElementById('root')).render(<App/>)
+else location.replace('./')

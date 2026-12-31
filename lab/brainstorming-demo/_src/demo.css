@@ -9,11 +9,10 @@ a{color:#235a8d}
 .reader a{text-decoration:none}
 .reader a:hover{text-decoration:underline}
 .reader h1{font:normal 32px Georgia,serif;margin:12px 0 16px}
-.top,.options,.pager,.checks{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.top,.options,.checks{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
 .top{justify-content:space-between;padding-top:13px;padding-bottom:13px}
 .top span,.note{color:#545454;font-size:15px}
 .options{align-items:flex-end}
-.options>a{line-height:38px}
 .reader button{background:white;padding:7px 13px;border:1px solid #b9bec4;min-height:38px;border-radius:4px;font:16px Georgia,serif;color:#171717}
 .reader button:hover:enabled{background:#f1f4f6;border-color:#485868}
 .reader button:disabled{opacity:.5}
@@ -27,7 +26,6 @@ a{color:#235a8d}
 .choices [data-active=true]{background:#e8eff5;color:#164b78}
 .choices p{padding:10px 8px;min-height:78px}
 .choices button{width:100%}
-.pager{justify-content:space-between;border-top:1px solid #ddd;margin:17px 0;padding-top:13px}
 .checks{margin:12px 0 6px;align-items:start;gap:9px 26px}
 .check{display:flex;align-items:start;gap:8px;flex:1 1 235px;font-size:16px;cursor:pointer}
 .check:first-child{flex-basis:440px;max-width:560px}

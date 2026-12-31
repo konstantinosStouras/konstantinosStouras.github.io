@@ -227,20 +227,10 @@ console.log('Full walkthrough complete',names.length)
 }
 {
 p=await page()
-await go('instructions')
-await shot(p,'reader')
 const combos=()=>p.getByRole('combobox')
-for(let i=1;i<10;i++){
- await press(/Next →/);await clean()
- if(i===1)await shot(p,'tour')
- if(i===2)await checkRegistration(p)
- if(i===3||i===6)assert.match(await body(p),/You have 15 minutes/)
-}
-await pick(p,0,4)
-assert.match(await body(p),/private AI assistant/i)
-await pick(p,1,0);assert.doesNotMatch(await body(p),/private AI assistant/i)
-await press(/Previous/)
 await go('task')
+assert.equal(await p.locator('.top span').innerText(),'Exact demo of the research study')
+assert.equal(await p.locator('.tools a').count(),0)
 await title().waitFor();await shot(p,'solo')
 await combos().first().press('Enter')
 await combos().first().press('ArrowDown')

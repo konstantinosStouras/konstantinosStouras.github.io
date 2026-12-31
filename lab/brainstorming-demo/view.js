@@ -5,7 +5,8 @@ permalink: /brainstorming-demo/view.js
 // Fetch the same HTML and hashed assets that serve the main app. Only the
 // public welcome page adds a byline. No author information is sent upstream.
 const main = 'https://brainstorming-demo.web.app/'
-const task = ['#instructions','#study','#task'].includes(location.hash)
+const task = ['#study','#task'].includes(location.hash)
+if (!task && location.hash) history.replaceState(null, '', location.pathname + location.search)
 const byline = document.getElementById('byline').content
 
 function asset(path) {

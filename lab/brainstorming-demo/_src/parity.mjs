@@ -83,14 +83,22 @@ try{
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
       await p.screenshot({path:'../_artifacts/'+name+'-'+width+'.png',fullPage:true})
     }
+    if(!example){
+      await p.goto(base+(base===main?'demo.html':'')+'#instructions')
+      await p.waitForURL(base)
+      await p.locator('main h1').waitFor()
+    }
     console.log(name,await p.title(),await p.locator('nav section > a').allTextContents())
-    for(const mode of (example?['task','study']:['instructions','task','study'])){
+    for(const mode of ['task','study']){
       const link=p.locator('nav a[href$="#'+mode+'"]')
-      if(await link.count())await link.click()
-      else await p.goto(base+(base===main?'demo.html':'')+'#'+mode)
+      await link.click()
       await p.locator('#root > header').waitFor()
       await p.waitForFunction(title=>document.title.endsWith(' | '+title),expected)
       assert(p.url().startsWith(base))
+      if(mode==='task'){
+        assert.equal(await p.locator('.top span').innerText(),'Exact demo of the research study')
+        assert.equal(await p.locator('.tools a').count(),0)
+      }
       await p.getByText('← Back to welcome',{exact:true}).click()
       await p.waitForURL(base)
       await p.locator('main h1').waitFor()

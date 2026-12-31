@@ -13,7 +13,7 @@ export default function Survey() {
   const ended = useSessionEnded()
   const navigate = useNavigate()
   const [answers,setAnswers] = useState({})
-  const groupId = session.reader ? null : 'team'
+  const groupId = 'team'
   const c = getContent(session).survey
   // Non-phase pages show [AI] lines when either phase's AI is enabled.
   const aiOn = !!(session?.aiConfig?.individualAI || session?.aiConfig?.groupAI)

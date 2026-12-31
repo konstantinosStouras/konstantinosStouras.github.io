@@ -95,7 +95,6 @@ export function Controls({stage,pair,change,restart,keep,setKeep}){
       <Treatments pair={pair} change={change}/>
       <Picker label="Stage" value={stage} choices={stages} onChange={restart}/>
       <button onClick={()=>restart(stage)}>Restart task</button>
-      <a href="#instructions" target="_blank" rel="noopener" aria-label="Instructions in a new tab">Instructions ↗</a>
     </div>
     <div className="checks">
       <Check keep title="Keep progress when switching treatments" value={keep} set={setKeep}
