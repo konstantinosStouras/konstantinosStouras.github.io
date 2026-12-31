@@ -50,7 +50,7 @@ try{
     assert.equal(await p.locator('.authors a[href^="mailto:"]').count(),base===main?0:3)
     if(base===main)assert(!identifyingText(await p.content()))
     if(example){
-      assert.equal(await p.locator('nav a').count(),8)
+      assert.equal(await p.locator('nav a').count(),7)
       assert.equal(await p.locator('nav a[href^="https://example.invalid/"]').count(),3)
     }
     if(!example){
@@ -69,9 +69,9 @@ try{
       const links=panel.locator('a')
       assert(!await links.first().isVisible())
       await toggle.click()
-      assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),['https://aspredicted.org/dx3t26.pdf','https://aspredicted.org/3kh4iu.pdf','https://aspredicted.org/aq3ra8.pdf'])
+      assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),['https://aspredicted.org/3kh4iu.pdf','https://aspredicted.org/aq3ra8.pdf'])
       const notes=panel.locator('.records a + p')
-      assert.equal(await notes.count(),3)
+      assert.equal(await notes.count(),2)
       assert(await notes.first().isVisible() && await notes.last().isVisible())
       assert(await links.first().isVisible() && await links.last().isVisible())
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
