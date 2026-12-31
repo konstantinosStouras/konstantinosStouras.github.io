@@ -54,12 +54,12 @@ try{
       assert.equal(await p.locator('nav a[href^="https://example.invalid/"]').count(),3)
     }
     if(!example){
-      assert.deepEqual(await p.locator('nav section > a').allTextContents(),['Experience the full study','Test each treatment of this study'])
+      assert.deepEqual(await p.locator('nav section > a').allTextContents(),['Experience the full study','Explore the four study conditions'])
       assert.equal(await p.locator('nav a[href$="#study"]').count(),1)
       assert.deepEqual(await p.locator('nav section > span.forthcoming').allTextContents(),['Data collected','Code'])
       assert.equal(await p.locator('nav section > p').count(),5)
       assert.equal(await p.locator('nav section:nth-child(2) a').getAttribute('href'),base===main?'demo.html#task':'#task')
-      assert.equal(await p.locator('nav section:nth-child(2) p').innerText(),'Explore all four study conditions by brainstorming with or without live AI assistance, skipping the instructions and setup screens.')
+      assert.equal(await p.locator('nav section:nth-child(2) p').innerText(),'Brainstorm with or without live AI assistance, skipping the instructions and setup screens.')
     }
     if(!example)for(const width of [1440,390]){
       await p.setViewportSize({width,height:900})
