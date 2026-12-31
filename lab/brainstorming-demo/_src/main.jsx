@@ -36,7 +36,6 @@ function Matching({go}){
     <p>In the study, participants entered a session code, confirmed they were at least 18 and consented to anonymous research use. The registration form asked about their background.</p>
     <details open>
       <summary>Registration fields</summary>
-      <p className="registration-note">Try the fields with fictional answers or skip them. The demo does not save or submit your answers.</p>
       <div className="registration-fields">
         {DEFAULT_REGISTRATION.fields.map(field=>(
           <label key={field.id}>
