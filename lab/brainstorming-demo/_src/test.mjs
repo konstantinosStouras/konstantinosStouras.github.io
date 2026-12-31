@@ -59,6 +59,10 @@ async function checkRegistration(p){
  assert.equal(await fields.locator('select:enabled,input:enabled').count(),9)
  assert.doesNotMatch(await body(p),/student id/i)
  assert.deepEqual(await fields.locator('label > span').allTextContents(),['Age','Gender','Nationality','Country of residence','Level of Study','Work Experience (in years)','Occupation','Industry','English Fluency'])
+ for(const field of await fields.locator('select,input').all()){
+   await field.focus()
+   assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none')
+ }
  const selects=fields.locator('select')
  assert.deepEqual(await selects.evaluateAll(list=>list.map(el=>el.options.length-1)),[6,5,197,197,5,7,20,5])
  for(const select of await selects.all())await select.selectOption({index:1})

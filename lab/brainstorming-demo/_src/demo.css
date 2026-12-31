@@ -1,10 +1,10 @@
 @font-face{font-family:"DM Sans";src:url("@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"DM Serif Display";src:url("@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2");font-display:swap}
-.reader,.sheet{--accent:#ac431d;--muted:#665f56}
+.reader{--accent:#ac431d;--muted:#665f56}
 body{background:white}
 a{color:#235a8d}
 
-:is(.reader,.sheet) :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:is(.reader,.sheet) :focus-visible:where(:not(.input-field)){outline:2px solid var(--accent);outline-offset:2px}
 .reader{font:17px/1.35 Georgia,serif;color:#202020;max-width:1220px;margin:auto;padding:0 24px}
 .reader a{text-decoration:none}
 .reader a:hover{text-decoration:underline}
