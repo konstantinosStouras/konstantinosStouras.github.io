@@ -28,8 +28,9 @@ small{display:block;color:#575757;font-size:15px;line-height:1.45}
 .registrations summary::after{content:"";position:absolute;right:20px;top:43%;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .registrations[open] summary::after{transform:rotate(225deg);top:48%}
 .records{max-width:460px;margin:14px auto 0;border-block:1px solid #d5d5d5}
-.records a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:13px 10px;border:0;border-radius:0;font-size:17px;color:#194e7d}
-.records a+a{border-top:1px solid #e3e3e3}
+.records a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:13px 10px 8px;border:0;border-radius:0;font-size:17px;color:#194e7d}
+.welcome .records p{margin:0 10px 16px;text-align:left;text-wrap:pretty}
+.records p+a{border-top:1px solid #e3e3e3}
 .records time{color:#444;font-size:16px}
 .records i{font-style:normal}
 .records a:hover,.records a:focus-visible{background:#f3f6f9;color:#123e65;text-decoration:underline}

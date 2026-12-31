@@ -57,7 +57,7 @@ try{
       assert.deepEqual(await p.locator('nav section > a').allTextContents(),['Experience the full study','Test each treatment of this study'])
       assert.equal(await p.locator('nav a[href$="#study"]').count(),1)
       assert.deepEqual(await p.locator('nav section > span.forthcoming').allTextContents(),['Data collected','Code'])
-      assert.equal(await p.locator('nav section p').count(),5)
+      assert.equal(await p.locator('nav section > p').count(),5)
       assert.equal(await p.locator('nav section:nth-child(2) a').getAttribute('href'),base===main?'demo.html#task':'#task')
       assert.equal(await p.locator('nav section:nth-child(2) p').innerText(),'Brainstorm with or without access to a live AI exactly as in the study, without going through the instructions or any other intermittent screens.')
     }
@@ -70,6 +70,9 @@ try{
       assert(!await links.first().isVisible())
       await toggle.click()
       assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),['https://aspredicted.org/dx3t26.pdf','https://aspredicted.org/3kh4iu.pdf'])
+      const notes=panel.locator('.records a + p')
+      assert.equal(await notes.count(),2)
+      assert(await notes.first().isVisible() && await notes.last().isVisible())
       assert(await links.first().isVisible() && await links.last().isVisible())
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
       await p.screenshot({path:'../_artifacts/'+name+'-registrations-'+width+'.png',fullPage:true})
