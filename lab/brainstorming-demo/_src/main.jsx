@@ -35,25 +35,6 @@ function Matching({go}){
   const [choice,setChoice]=useState('')
   return <><h1>Registration and matching</h1>
     <p>In the study, participants entered a session code, confirmed they were at least 18 and consented to anonymous research use. The registration form asked about their background.</p>
-    <div className="registration-fields">
-      {DEFAULT_REGISTRATION.fields.map(field=>(
-        <label key={field.id}>
-          <span>{field.label}</span>
-          {field.type==='number' ? (
-            <input className="input-field" type="number" autoComplete="off"
-              min={field.min} max={field.max} step="1" placeholder="e.g. 3"/>
-          ) : (
-            <select className="input-field" autoComplete="off" defaultValue="">
-              <option value="">Select...</option>
-              {(field.type==='country'?COUNTRIES:field.options).map(option=>(
-                <option key={option} value={option}>{option}</option>
-              ))}
-            </select>
-          )}
-        </label>
-      ))}
-    </div>
-    <p>Here you join as <b>p1</b>. Two simulated teammates, <b>p2</b> and <b>p3</b>, take the other places. You can leave at any time.</p>
     <fieldset className="participation">
       <legend>Participation in the study</legend>
       <p>Participation in this research is voluntary. You can decide whether to participate or not. If you do not want to be in this study or if you withdraw from the study at any point, your decision will not affect your relationship with the instructor and will not impact your studies in any way. You can leave the research at any time, and it will not be held against you. If you decide to withdraw from this study, the instructor will use the information already collected.</p>
@@ -69,6 +50,27 @@ function Matching({go}){
       <p>If you wish to participate, please select "I Agree" to continue the study. You will be taken to the survey at the end.</p>
       <p>If you do not wish to participate in this study, please select "I Disagree" and you will exit.</p>
     </fieldset>
+    {choice!=='disagree'&&<>
+      <fieldset className="registration-fields" aria-label="Background" disabled={choice!=='agree'} key={choice}>
+        {DEFAULT_REGISTRATION.fields.map(field=>(
+          <label key={field.id}>
+            <span>{field.label}</span>
+            {field.type==='number' ? (
+              <input className="input-field" type="number" autoComplete="off"
+                min={field.min} max={field.max} step="1" placeholder="e.g. 3"/>
+            ) : (
+              <select className="input-field" autoComplete="off" defaultValue="">
+                <option value="">Select...</option>
+                {(field.type==='country'?COUNTRIES:field.options).map(option=>(
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            )}
+          </label>
+        ))}
+      </fieldset>
+      <p>Here you join as <b>p1</b>. Two simulated teammates, <b>p2</b> and <b>p3</b>, take the other places. You can leave at any time.</p>
+    </>}
     {go&&<button className="btn-primary" disabled={!choice}
       onClick={()=>choice==='agree'?go('lobby'):window.location.replace('./')}>
       {choice==='disagree'?'Exit study':choice==='agree'?'Continue to waiting room':'Continue'}

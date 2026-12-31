@@ -70,10 +70,11 @@ a{color:#235a8d}
   .top{padding-block:9px}
 }
 
-.registration-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px 20px;margin:16px 0 24px}
+.registration-fields{border:0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px 20px;margin:16px 0 24px}
 .registration-fields label{display:grid;gap:5px;min-width:0;font-size:15px;font-weight:600}
 .registration-fields .input-field{min-width:0;max-width:100%;font-weight:400}
 .registration-fields select{cursor:pointer}
+.registration-fields .input-field:disabled{background:transparent;color:var(--muted);cursor:not-allowed}
 
 .participation{min-width:0;margin:24px 0 0;padding:0;border:0}
 .participation legend{font:400 24px/1.25 "DM Serif Display",Georgia,serif;margin-bottom:12px;padding:0}
