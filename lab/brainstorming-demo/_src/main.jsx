@@ -32,7 +32,7 @@ function Matching({go}){
           </label>
         ))}
       </div>
-      <p>If you wish to participate, please select "I Agree" to continue the study. You will be taken to the survey at the end.</p>
+      <p>If you wish to participate, please select "I Agree" to continue to the study. You will be taken to the survey at the end.</p>
       <p>If you do not wish to participate in this study, please select "I Disagree" and you will exit.</p>
     </fieldset>
     {choice!=='disagree'&&<>
