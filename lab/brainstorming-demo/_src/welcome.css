@@ -12,7 +12,7 @@
 .welcome nav section>a,.registrations summary,.forthcoming{box-sizing:border-box;width:min(100%,320px);padding:11px 12px}
 .forthcoming{display:inline-block;font-size:19px;color:#555;background:#fafafa;border:1px solid #aaa;border-radius:4px}
 .welcome a:hover,.registrations summary:hover,.reader button:hover{background:#202020;color:white}
-.welcome section p{color:#555;margin:10px auto 0;text-wrap:balance;font-size:16px}
+.welcome section p{color:#555;margin:10px auto 0;text-align:justify;hyphens:auto;text-wrap:pretty;font-size:16px}
 .welcome main{max-width:1180px;padding-top:clamp(28px,6vh,70px)}
 .welcome h1{font-size:clamp(33px,4.1vw,54px)}
 .authors{display:flex;justify-content:center;flex-wrap:wrap;gap:14px 36px;margin:27px auto 30px}
@@ -29,7 +29,7 @@ small{display:block;color:#575757;font-size:15px;line-height:1.45}
 .registrations[open] summary::after{transform:rotate(225deg);top:48%}
 .records{max-width:460px;margin:14px auto 0;border-block:1px solid #d5d5d5}
 .records a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:13px 10px 8px;border:0;border-radius:0;font-size:17px;color:#194e7d}
-.welcome .records p{margin:0 10px 16px;text-align:justify;hyphens:auto;text-wrap:pretty}
+.welcome .records p{margin:0 10px 16px}
 .records p+a{border-top:1px solid #e3e3e3}
 .records strong{width:100%;font-size:19px;text-align:left}
 .records time{color:#444;font-size:16px}
