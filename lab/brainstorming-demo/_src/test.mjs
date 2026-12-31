@@ -71,6 +71,16 @@ async function checkRegistration(p){
  assert(await years.isDisabled())
  assert.equal(await years.inputValue(),'')
 }
+async function checkIdeaFocus(p){
+ for(const field of [p.getByPlaceholder('Idea title',{exact:true}),p.getByPlaceholder(/^Description/)]){
+   await field.focus()
+   const style=await field.evaluate(el=>{
+     const card=el.closest('[class*="addPill"]')
+     return [getComputedStyle(el).outlineStyle,getComputedStyle(card).borderTopStyle]
+   })
+   assert.deepEqual(style,['none','solid'])
+ }
+}
 async function checkBrief(p,ai){
  const workspace=p.locator('main.experiment')
  const toggle=workspace.getByRole('button',{name:'Hide task description',exact:true})
@@ -248,6 +258,7 @@ for(let i=0;i<4;i++){
    assert(labels[2].includes(['Individual ideation','Individual selection','Group ideation','Group voting'][i]))
    await p.getByRole('timer').waitFor()
    await checkBrief(p,i<2?a:b)
+   if(i===0||i===2)await checkIdeaFocus(p)
    assert.equal(await p.getByPlaceholder(/Ask something/).count(),i<2?a:b)
    await clean()
  }

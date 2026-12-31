@@ -65,9 +65,15 @@ function Finish({full}){
   return <article className="sheet"><h1>{full?'All done.':'Group selection complete'}</h1>
     <GroupResults sessionId="local" groupId="team"/>
     <p>The team’s three choices would go to independent reviewers. If a team entry ranked among the top five across 50 groups, each member would receive a €50 Amazon voucher. There’s no external ranking or payment here.</p>
-    {full&&<p>The study varied access to a private assistant during individual work and a shared assistant during group work. This walkthrough demonstrated both. Your group’s choices reflect two simulated ballots and yours.</p>}
+    {full&&<p>The study varied access to a private assistant during individual work and a shared assistant during group work. Your group’s choices reflect two simulated ballots and yours.</p>}
     <a href="./">Back to welcome</a></article>
 }
+const conditions=[
+  ['No AI',[0,0]],
+  ['Private AI only',[1,0]],
+  ['Shared AI only',[0,1]],
+  ['Private and shared AI',[1,1]]
+]
 const mode=location.hash.slice(1)
 const full=mode==='study'
 const validMode=full||mode==='task'
@@ -77,6 +83,7 @@ reset(full?-1:0)
 function App(){
   const [screen,setScreen]=useState(full?'welcome':'individual')
   const [pair,setPair]=useState(full?[1,1]:[0,0])
+  const condition=conditions.findIndex(([,flags])=>flags[0]===pair[0]&&flags[1]===pair[1])
   const [keep,setKeep]=useState(false)
   const [attempt,setAttempt]=useState(0)
   const {me}=useModel()
@@ -106,7 +113,12 @@ function App(){
   }
   return <Runtime.Provider value={{navigate,session}}>
     <header className="reader top"><a href="./">← Back to welcome</a>
-      <span>{full?'Full study · Simulated team · Live AI':'Exact demo of the research study'}</span></header>
+      {full&&screen==='welcome'&&<label className="condition">Study condition
+        <select value={condition} onChange={e=>setPair(conditions[e.target.value][1])}>
+          {conditions.map(([name],i)=><option key={name} value={i}>{name}</option>)}
+        </select>
+      </label>}
+      <span>{full?'Full study · Simulated team · '+(condition===3?'Live AI':conditions[condition][0]):'Exact demo of the research study'}</span></header>
     {!full&&<Controls {...{stage,pair,change,restart,keep,setKeep}}/>}
     <main className="experiment" key={attempt}>{screens[screen]}</main>
   </Runtime.Provider>
