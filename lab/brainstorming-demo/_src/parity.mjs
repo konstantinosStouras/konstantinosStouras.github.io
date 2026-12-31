@@ -65,7 +65,7 @@ try{
       await p.setViewportSize({width,height:900})
       await p.evaluate(()=>document.fonts.ready)
       const panel=p.locator('nav section:nth-child(3) details')
-      const toggle=panel.getByText('Pre-registration',{exact:true})
+      const toggle=panel.getByText('Pre-registrations',{exact:true})
       const links=panel.locator('a')
       assert(!await links.first().isVisible())
       await toggle.click()
