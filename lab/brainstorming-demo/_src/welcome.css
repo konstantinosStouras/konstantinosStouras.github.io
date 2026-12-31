@@ -9,8 +9,10 @@
 .welcome section+section{margin-top:27px}
 .welcome a,.reader button{display:inline-block;font:inherit;text-decoration:none;background:white;color:#171717;border:1px solid #222;border-radius:4px;padding:11px 26px;cursor:pointer;transition:background .15s,color .15s}
 .welcome a{font-size:19px}
+.welcome nav a,.forthcoming{box-sizing:border-box;width:min(100%,280px);padding:11px 12px}
+.forthcoming{display:inline-block;font-size:19px;color:#555;background:#fafafa;border:1px solid #aaa;border-radius:4px}
 .welcome a:hover,.reader button:hover{background:#202020;color:white}
-.welcome section p{color:#555;margin:10px auto 0;text-wrap:pretty;font-size:16px}
+.welcome section p{color:#555;margin:10px auto 0;text-wrap:balance;font-size:16px}
 .welcome main{max-width:1180px;padding-top:clamp(28px,6vh,70px)}
 .welcome h1{font-size:clamp(33px,4.1vw,54px)}
 .authors{display:flex;justify-content:center;flex-wrap:wrap;gap:14px 36px;margin:27px auto 30px}

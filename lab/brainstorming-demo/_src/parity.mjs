@@ -32,8 +32,7 @@ try{
       const response=await r.fetch()
       let text=(await response.text()).replaceAll(studyTitle,trialTitle)
       if(file==='index.html'){
-        text=text.replace(/<section><a href="demo.html#instructions">.*?<\/section>/,'')
-          .replace('</nav>', '<section><a href="https://example.invalid/data">Data</a></section><section><a href="https://example.invalid/reg1">Registration 1</a></section><section><a href="https://example.invalid/reg2">Registration 2</a></section></nav>')
+        text=text.replace('</nav>', '<section><a href="https://example.invalid/data">Data</a></section><section><a href="https://example.invalid/reg1">Registration 1</a></section><section><a href="https://example.invalid/reg2">Registration 2</a></section></nav>')
       }
       await r.fulfill({response,body:text})
     })
@@ -51,8 +50,14 @@ try{
     assert.equal(await p.locator('.authors a[href^="mailto:"]').count(),base===main?0:3)
     if(base===main)assert(!identifyingText(await p.content()))
     if(example){
-      assert.equal(await p.locator('nav a').count(),5)
+      assert.equal(await p.locator('nav a').count(),4)
       assert.equal(await p.locator('nav a[href^="https://example.invalid/"]').count(),3)
+    }
+    if(!example){
+      assert.deepEqual(await p.locator('nav a').allTextContents(),['Experience the full study'])
+      assert.equal(await p.locator('nav a[href$="#study"]').count(),1)
+      assert.deepEqual(await p.locator('nav section > span.forthcoming').allTextContents(),['Data collected','Code'])
+      assert.equal(await p.locator('nav section p').count(),3)
     }
     if(!example)for(const width of [1440,390]){
       await p.setViewportSize({width,height:900})
