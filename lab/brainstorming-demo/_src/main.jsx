@@ -116,7 +116,7 @@ function App(){
   }
   return <Runtime.Provider value={{navigate,session}}>
     <header className="reader top"><a href="./">← Back to welcome</a>
-      <span>{full?'Full study · Simulated team · Live AI':'Demo · No study data collected'}</span></header>
+      <span>{full?'Full study · Simulated team · Live AI':reader?'Demo · No study data collected':'Demo'}</span></header>
     {reader?<Reader {...{index,jump,pair,change}}/>:<>
       {!full&&<Controls {...{stage,pair,change,restart,keep,setKeep}}/>}
       <main className="experiment" key={attempt}>{screens[screen]}</main>
