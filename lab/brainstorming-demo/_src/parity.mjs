@@ -50,14 +50,16 @@ try{
     assert.equal(await p.locator('.authors a[href^="mailto:"]').count(),base===main?0:3)
     if(base===main)assert(!identifyingText(await p.content()))
     if(example){
-      assert.equal(await p.locator('nav a').count(),4)
+      assert.equal(await p.locator('nav a').count(),5)
       assert.equal(await p.locator('nav a[href^="https://example.invalid/"]').count(),3)
     }
     if(!example){
-      assert.deepEqual(await p.locator('nav a').allTextContents(),['Experience the full study'])
+      assert.deepEqual(await p.locator('nav a').allTextContents(),['Experience the full study','Test each treatment of this study'])
       assert.equal(await p.locator('nav a[href$="#study"]').count(),1)
       assert.deepEqual(await p.locator('nav section > span.forthcoming').allTextContents(),['Data collected','Code'])
-      assert.equal(await p.locator('nav section p').count(),3)
+      assert.equal(await p.locator('nav section p').count(),4)
+      assert.equal(await p.locator('nav section:nth-child(2) a').getAttribute('href'),base===main?'demo.html#task':'#task')
+      assert.equal(await p.locator('nav section:nth-child(2) p').innerText(),'Brainstorm with or without access to a live AI exactly as in the study, without going through the instructions or any other intermittent screens.')
     }
     if(!example)for(const width of [1440,390]){
       await p.setViewportSize({width,height:900})
