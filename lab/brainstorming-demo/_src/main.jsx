@@ -32,6 +32,7 @@ const sections=[
  ['Post-play survey','Browse the questions and the final creative thinking task.']
 ]
 function Matching({go}){
+  const [choice,setChoice]=useState('')
   return <><h1>Registration and matching</h1>
     <p>In the study, participants entered a session code, confirmed they were at least 18 and consented to anonymous research use. The registration form asked about their background.</p>
     <div className="registration-fields">
@@ -53,7 +54,25 @@ function Matching({go}){
       ))}
     </div>
     <p>Here you join as <b>p1</b>. Two simulated teammates, <b>p2</b> and <b>p3</b>, take the other places. You can leave at any time.</p>
-    {go&&<button className="btn-primary" onClick={()=>go('lobby')}>Continue to waiting room</button>}</>
+    <fieldset className="participation">
+      <legend>Participation in the study</legend>
+      <p>Participation in this research is voluntary. You can decide whether to participate or not. If you do not want to be in this study or if you withdraw from the study at any point, your decision will not affect your relationship with the instructor and will not impact your studies in any way. You can leave the research at any time, and it will not be held against you. If you decide to withdraw from this study, the instructor will use the information already collected.</p>
+      <div className="participation-options">
+        {['agree','disagree'].map(value=>(
+          <label key={value}>
+            <input type="checkbox" autoComplete="off" checked={choice===value}
+              onChange={event=>setChoice(event.target.checked?value:'')}/>
+            <span>{value==='agree'?'I agree (I consent to participate in this study).':'I disagree (I do not consent to participate in this study).'}</span>
+          </label>
+        ))}
+      </div>
+      <p>If you wish to participate, please select "I Agree" to continue the study. You will be taken to the survey at the end.</p>
+      <p>If you do not wish to participate in this study, please select "I Disagree" and you will exit.</p>
+    </fieldset>
+    {go&&<button className="btn-primary" disabled={!choice}
+      onClick={()=>choice==='agree'?go('lobby'):window.location.replace('./')}>
+      {choice==='disagree'?'Exit study':choice==='agree'?'Continue to waiting room':'Continue'}
+    </button>}</>
 }
 function Reader({index,jump,pair,change}){
   const [name,,html]=sections[index]
