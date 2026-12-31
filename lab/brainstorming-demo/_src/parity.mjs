@@ -50,24 +50,34 @@ try{
     assert.equal(await p.locator('.authors a[href^="mailto:"]').count(),base===main?0:3)
     if(base===main)assert(!identifyingText(await p.content()))
     if(example){
-      assert.equal(await p.locator('nav a').count(),5)
+      assert.equal(await p.locator('nav a').count(),7)
       assert.equal(await p.locator('nav a[href^="https://example.invalid/"]').count(),3)
     }
     if(!example){
-      assert.deepEqual(await p.locator('nav a').allTextContents(),['Experience the full study','Test each treatment of this study'])
+      assert.deepEqual(await p.locator('nav section > a').allTextContents(),['Experience the full study','Test each treatment of this study'])
       assert.equal(await p.locator('nav a[href$="#study"]').count(),1)
       assert.deepEqual(await p.locator('nav section > span.forthcoming').allTextContents(),['Data collected','Code'])
-      assert.equal(await p.locator('nav section p').count(),4)
+      assert.equal(await p.locator('nav section p').count(),5)
       assert.equal(await p.locator('nav section:nth-child(2) a').getAttribute('href'),base===main?'demo.html#task':'#task')
       assert.equal(await p.locator('nav section:nth-child(2) p').innerText(),'Brainstorm with or without access to a live AI exactly as in the study, without going through the instructions or any other intermittent screens.')
     }
     if(!example)for(const width of [1440,390]){
       await p.setViewportSize({width,height:900})
       await p.evaluate(()=>document.fonts.ready)
+      const panel=p.locator('nav section:nth-child(3) details')
+      const toggle=panel.getByText('Pre-registration',{exact:true})
+      const links=panel.locator('a')
+      assert(!await links.first().isVisible())
+      await toggle.click()
+      assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),['https://aspredicted.org/dx3t26.pdf','https://aspredicted.org/3kh4iu.pdf'])
+      assert(await links.first().isVisible() && await links.last().isVisible())
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
+      await p.screenshot({path:'../_artifacts/'+name+'-registrations-'+width+'.png',fullPage:true})
+      await toggle.click()
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
       await p.screenshot({path:'../_artifacts/'+name+'-'+width+'.png',fullPage:true})
     }
-    console.log(name,await p.title(),await p.locator('nav a').allTextContents())
+    console.log(name,await p.title(),await p.locator('nav section > a').allTextContents())
     for(const mode of (example?['task','study']:['instructions','task','study'])){
       const link=p.locator('nav a[href$="#'+mode+'"]')
       if(await link.count())await link.click()
