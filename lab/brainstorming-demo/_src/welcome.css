@@ -31,7 +31,8 @@ small{display:block;color:#575757;font-size:15px;line-height:1.45}
 .records a{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:13px 10px 8px;border:0;border-radius:0;font-size:17px;color:#194e7d}
 .welcome .records p{margin:0 10px 16px;text-align:left;text-wrap:pretty}
 .records p+a{border-top:1px solid #e3e3e3}
+.records strong{width:100%;font-size:19px;text-align:left}
 .records time{color:#444;font-size:16px}
 .records i{font-style:normal}
 .records a:hover,.records a:focus-visible{background:#f3f6f9;color:#123e65;text-decoration:underline}
-@media(max-width:420px){.records a{flex-direction:column}}
+@media(max-width:420px){.records a{flex-direction:column}.records strong{text-align:center}}

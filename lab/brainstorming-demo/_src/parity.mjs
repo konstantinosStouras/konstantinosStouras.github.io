@@ -70,6 +70,8 @@ try{
       assert(!await links.first().isVisible())
       await toggle.click()
       assert.deepEqual(await links.evaluateAll(items=>items.map(a=>a.href)),['https://aspredicted.org/3kh4iu.pdf','https://aspredicted.org/aq3ra8.pdf'])
+      assert.deepEqual(await links.locator('strong').allTextContents(),['Main study','Human evaluation of ideas'])
+      assert.deepEqual(await links.locator('time').allTextContents(),['23 June 2026','22 December 2026'])
       const notes=panel.locator('.records a + p')
       assert.equal(await notes.count(),2)
       assert(await notes.first().isVisible() && await notes.last().isVisible())
