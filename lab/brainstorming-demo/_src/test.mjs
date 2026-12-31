@@ -49,6 +49,20 @@ const pick=async(p,i,v)=>{
   await p.getByRole('option').nth(v).click()
 }
 const body=p=>p.locator('body').innerText()
+async function checkRegistration(p){
+ const fields=p.locator('.registration-fields')
+ await fields.waitFor()
+ assert.doesNotMatch(await body(p),/student id/i)
+ assert.deepEqual(await fields.locator('label > span').allTextContents(),['Age','Gender','Nationality','Country of residence','Level of Study','Work Experience (in years)','Occupation','Industry','English Fluency'])
+ const selects=fields.locator('select')
+ assert.deepEqual(await selects.evaluateAll(list=>list.map(el=>el.options.length-1)),[6,5,197,197,5,7,20,5])
+ for(const select of await selects.all())await select.selectOption({index:1})
+ const years=fields.locator('input[type=number]')
+ await years.fill('51')
+ assert(await years.evaluate(el=>el.validity.rangeOverflow))
+ await years.fill('3')
+ assert(await years.evaluate(el=>el.validity.valid))
+}
 async function checkBrief(p,ai){
  const workspace=p.locator('main.experiment')
  const toggle=workspace.getByRole('button',{name:'Hide task description',exact:true})
@@ -146,6 +160,7 @@ await go('study')
 await shot(p,'study')
 await press('Continue to the tour')
 await press('Skip tour')
+await checkRegistration(p)
 await press('Continue to waiting room')
 await press('Read individual instructions')
 await press('Start')
@@ -196,11 +211,7 @@ const combos=()=>p.getByRole('combobox')
 for(let i=1;i<10;i++){
  await press(/Next →/);await clean()
  if(i===1)await shot(p,'tour')
- if(i===2){
-   await p.locator('summary').click()
-   assert.match(await body(p),/Student ID/)
-   assert.doesNotMatch(await body(p),/UCD Student ID/)
- }
+ if(i===2)await checkRegistration(p)
  if(i===3||i===6)assert.match(await body(p),/You have 15 minutes/)
 }
 await pick(p,0,4)

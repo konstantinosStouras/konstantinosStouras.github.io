@@ -8,7 +8,7 @@ import {Runtime,useModel,useAIModelLabel} from './runtime'
 import {reset} from './utils/db'
 import {Controls,Picker,Treatments,stages} from './Controls'
 import {DEFAULT_CONTENT as copy} from './data/defaultContent'
-import {DEFAULT_REGISTRATION} from './data/formDefaults'
+import {COUNTRIES,DEFAULT_REGISTRATION} from './data/formDefaults'
 import RichText from './components/RichText'
 import GroupResults from './components/GroupResults'
 import Welcome from './pages/Welcome'
@@ -34,7 +34,28 @@ const sections=[
 function Matching({go}){
   return <><h1>Registration and matching</h1>
     <p>In the study, participants entered a session code, confirmed they were at least 18 and consented to anonymous research use. The registration form asked about their background.</p>
-    <details><summary>Registration fields</summary><p>{DEFAULT_REGISTRATION.fields.map(f=>f.label).join(' · ')}</p></details>
+    <details open>
+      <summary>Registration fields</summary>
+      <p className="registration-note">Try the fields with fictional answers or skip them. The demo does not save or submit your answers.</p>
+      <div className="registration-fields">
+        {DEFAULT_REGISTRATION.fields.map(field=>(
+          <label key={field.id}>
+            <span>{field.label}</span>
+            {field.type==='number' ? (
+              <input className="input-field" type="number" autoComplete="off"
+                min={field.min} max={field.max} step="1" placeholder="e.g. 3"/>
+            ) : (
+              <select className="input-field" autoComplete="off" defaultValue="">
+                <option value="">Select...</option>
+                {(field.type==='country'?COUNTRIES:field.options).map(option=>(
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            )}
+          </label>
+        ))}
+      </div>
+    </details>
     <p>Here you join as <b>p1</b>. Two simulated teammates, <b>p2</b> and <b>p3</b>, take the other places. You can leave at any time.</p>
     {go&&<button className="btn-primary" onClick={()=>go('lobby')}>Continue to waiting room</button>}</>
 }
